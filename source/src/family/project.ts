@@ -2,6 +2,8 @@ import type { AppEvent } from '@/engine/types'
 import { validatePack } from './school/school'
 import { applyTravelEvent, isTravelEvent } from './travel/fold'
 import { emptyTravel } from './travel/types'
+import { applyPlannerEvent, isPlannerEvent } from './planner/fold'
+import { emptyPlanner } from './planner/types'
 import type { FamilyState, Redeem, TaskDone, TimerState } from './types'
 
 export function emptyFamily(): FamilyState {
@@ -71,6 +73,7 @@ export function emptyFamily(): FamilyState {
     shiftPlans: {},
     hwCheckins: {},
     travel: emptyTravel(),
+    planner: emptyPlanner(),
     eventCount: 0,
   }
 }
@@ -414,6 +417,7 @@ export function applyFamilyEvent(prev: FamilyState, ev: AppEvent): FamilyState {
       return { ...prev, eventCount: prev.eventCount + 1, name: ev.name }
     default:
       if (isTravelEvent(ev)) return { ...prev, eventCount: prev.eventCount + 1, travel: applyTravelEvent(prev.travel, ev) }
+      if (isPlannerEvent(ev)) return { ...prev, eventCount: prev.eventCount + 1, planner: applyPlannerEvent(prev.planner, ev) }
       return prev
   }
 }

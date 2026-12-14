@@ -586,6 +586,49 @@ export async function seedDemo(repo: Repo): Promise<void> {
     repo.apply(PL.savePlant(who, { name, emoji, room }, ts(d(-20), '10:00'), back === undefined ? undefined : ts(d(-back), '09:30')).events)
   }
 
+  // Planner ("Work it out"): one plan waiting for a yes, one under way.
+  {
+    const srv = (body: Record<string, unknown>, when: number) => makeEvent(sam, body as never, when)
+    const g1 = now - 3 * HOUR
+    const g2 = now - 20 * MIN
+    const st = (stepId: string, action: string, title: string, who: string, minutes: number, after: string[], extra: Record<string, unknown> = {}) => ({ stepId, action, title, who, minutes, after, state: 'pending', ...extra })
+    repo.apply([
+      srv({ type: 'planner-goal', goalId: 'demo-g1', text: 'Washing done and put away', by: alex }, g1),
+      srv(
+        {
+          type: 'planner-plan', goalId: 'demo-g1', planId: 'demo-p1', goalTs: g1, status: 'active', title: 'Washing done and put away', minutes: 50, acceptedBy: alex,
+          steps: [
+            st('s1', 'load_washing', 'Put a wash on', 'anyone', 5, [], { state: 'done', taskId: 'pl-demo-g1-s1', assignee: maya, doneAt: now - 2 * HOUR }),
+            st('s2', 'wash_cycle', 'Washing machine running', 'none', 90, ['s1'], { state: 'done', readyAt: now - 2 * HOUR, doneAt: now - 30 * MIN }),
+            st('s3', 'hang_out_washing', 'Hang the washing out', 'anyone', 15, ['s2'], { state: 'task', taskId: 'pl-demo-g1-s3', assignee: maya }),
+            st('s4', 'dry_outside', 'Washing drying outside', 'none', 240, ['s3']),
+            st('s5', 'bring_in_washing', 'Bring the washing in', 'anyone', 10, ['s4']),
+            st('s6', 'fold_and_put_away', 'Fold and put the washing away', 'anyone', 20, ['s5']),
+          ],
+        },
+        now - 30 * MIN,
+      ),
+      srv({ type: 'planner-goal', goalId: 'demo-g2', text: 'Friends round for dinner on Saturday', by: alex }, g2),
+      srv(
+        {
+          type: 'planner-plan', goalId: 'demo-g2', planId: 'demo-p2', goalTs: g2, status: 'ready', title: 'Dinner with friends', minutes: 128,
+          steps: [
+            st('s1', 'invite_guests', 'Invite the guests', 'adult', 5, [], { suggested: alex }),
+            st('s2', 'write_shopping_list', 'Check the shopping list', 'anyone', 5, [], { suggested: maya }),
+            st('s3', 'drive_to_shop', 'Drive to the shop', 'adult', 15, ['s2'], { suggested: sam }),
+            st('s4', 'buy_ingredients', 'Buy ingredients', 'adult', 3, ['s3'], { suggested: sam, shop: 'ingredients' }),
+            st('s5', 'come_home', 'Head home from the shop', 'adult', 20, ['s3'], { suggested: sam }),
+            st('s6', 'unpack_ingredients', 'Put the ingredients away', 'adult', 1, ['s4', 's5'], { suggested: sam }),
+            st('s7', 'tidy_kitchen', 'Tidy the kitchen', 'anyone', 20, [], { suggested: maya }),
+            st('s8', 'set_table', 'Set the table', 'anyone', 10, [], { suggested: maya }),
+            st('s9', 'cook_dinner', 'Cook dinner', 'adult', 60, ['s6', 's7'], { suggested: alex }),
+          ],
+        },
+        now - 18 * MIN,
+      ),
+    ])
+  }
+
   // Travel and alarms: a pretend home server with a school run, a plan for today and an alarm (fictional stations).
   {
     const at = now - 2 * 24 * HOUR

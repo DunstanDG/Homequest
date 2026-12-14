@@ -315,3 +315,22 @@ code { background: var(--surface3); border-radius: 6px; padding: 0 5px; font-siz
 .screen.plan > .screen-head { flex-wrap: wrap; row-gap: 8px; }
 .screen.plan > .screen-head .sh-title { flex: 1 1 150px; }
 .screen.plan > .screen-head .head-actions { flex-wrap: wrap; }
+
+/* Planner ("Work it out", /plan/work-it-out) */
+.planner-new .chips { margin: 4px 0 8px; }
+.planner-goals { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 10px; }
+.planner-goal { padding: 12px 14px; }
+.planner-goal-head { all: unset; display: flex; align-items: center; gap: 10px; width: 100%; cursor: pointer; }
+.planner-goal-head:disabled { cursor: default; }
+.planner-goal-head small { display: block; margin-top: 2px; }
+.planner-goal .progress { height: 6px; border-radius: 3px; background: var(--line, #e5e5e5); margin: 10px 0 2px; overflow: hidden; }
+.planner-goal .progress > span { display: block; height: 100%; background: var(--accent, #4a7); }
+.planner-steps { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.planner-steps .step { display: flex; gap: 8px; align-items: baseline; }
+.planner-steps .step-icon { width: 1.2em; text-align: center; }
+.planner-steps .step.is-done { opacity: 0.6; }
+.planner-goal .row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.planner-goal.is-failed, .planner-goal.is-blocked { border-left: 3px solid var(--warn, #d90); }
+.planner-settings summary { cursor: pointer; font-weight: 600; }
+.planner-settings .chips { margin: 6px 0 10px; }
+.planner-empty { margin: 12px 2px; }

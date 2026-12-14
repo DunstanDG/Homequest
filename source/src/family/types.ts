@@ -15,6 +15,7 @@
 import type { EventBase } from '@/engine/types'
 import type { SchoolPack } from './school/types'
 import type { TravelEvent, TravelState, TripSpec } from './travel/types'
+import type { PlannerEvent, PlannerState } from './planner/types'
 
 export type MemberId = string
 export type MemberRole = 'parent' | 'child' | 'baby' | 'pet'
@@ -1042,6 +1043,7 @@ export type FamilyEvent =
   | KeyCopyEvent
   | VoiceConfigEvent
   | TravelEvent
+  | PlannerEvent
 
 // ------------------------------------------------------------------ Tier 2 additions
 
@@ -1457,5 +1459,7 @@ export interface FamilyState {
   hwCheckins: Record<string, HomeworkCheckinEvent>
   /** Places, trips, alarms and what the home server has planned (see family/travel). */
   travel: TravelState
+  /** Goals worked out by the planner (see family/planner). */
+  planner: PlannerState
   eventCount: number
 }
