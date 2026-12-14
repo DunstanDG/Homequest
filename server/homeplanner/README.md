@@ -18,7 +18,7 @@ accepted plan ──► task events one by one as steps come due ──► home 
 tar xzf homeplanner.tar.gz && cd homeplanner && sh deploy/install.sh
 nano /etc/homeplanner/env        # FAMILY_KEY, OLLAMA_URL/OLLAMA_MODEL, optional GEMINI_API_KEY, WEATHER_LAT/LON
 systemctl restart homeplanner
-set -a; . /etc/homeplanner/env; set +a; cd /opt/homeplanner && /opt/planner/bin/python -m homeplanner.main --check
+set -a; . /etc/homeplanner/env; set +a; cd /tmp && PYTHONPATH=/opt/homeplanner runuser -u homeplanner -- /opt/planner/bin/python -m homeplanner.main --check
 journalctl -u homeplanner -f
 ```
 

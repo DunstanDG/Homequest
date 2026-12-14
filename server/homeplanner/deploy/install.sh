@@ -25,5 +25,5 @@ systemctl daemon-reload
 systemctl enable homeplanner >/dev/null
 systemctl restart homeplanner
 echo "Installed. Check it with:"
-echo "  set -a; . /etc/homeplanner/env; set +a; cd /opt/homeplanner && /opt/planner/bin/python -m homeplanner.main --check"
+echo "  set -a; . /etc/homeplanner/env; set +a; cd /tmp && PYTHONPATH=/opt/homeplanner runuser -u homeplanner -- /opt/planner/bin/python -m homeplanner.main --check"
 echo "  journalctl -u homeplanner -f"

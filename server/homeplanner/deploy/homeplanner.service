@@ -6,7 +6,10 @@ Wants=network-online.target
 [Service]
 Type=simple
 EnvironmentFile=/etc/homeplanner/env
-WorkingDirectory=/opt/homeplanner
+# Fast Downward writes scratch files into the working folder, so it must be writable by the service user.
+StateDirectory=homeplanner
+WorkingDirectory=/var/lib/homeplanner
+Environment=PYTHONPATH=/opt/homeplanner
 ExecStart=/opt/planner/bin/python -m homeplanner.main
 Restart=always
 RestartSec=10

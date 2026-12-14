@@ -168,6 +168,10 @@ class Planner:
                 return {"status": "ready", "title": title, "facts": facts, "date": day, "steps": steps, "minutes": _person_minutes(steps),
                         "model": model, "learned": [a["name"] for a in learned], "learned_actions": learned}
             why = missing_facts(library, world, facts)
+            if status not in ("UNSOLVABLE_PROVEN", "UNSOLVABLE_INCOMPLETELY", "TIMEOUT"):
+                log.warning("solver error: %s", status)
+                return {"status": "failed", "title": title, "facts": facts, "message": "The planner hit an error working this out. Try again, and if it keeps happening, check the planner's log.",
+                        "learned_actions": learned}
             if why["external_blockers"] and not why["no_action_produces"]:
                 needs = " and ".join(sorted({BLOCKER_WORDS.get(f, f.replace("_", " ")) for f in why["external_blockers"]}))
                 return {"status": "blocked", "title": title, "facts": facts, "date": day, "message": f"This needs {needs} on {self._nice(day)}. I'll look again every hour.",
