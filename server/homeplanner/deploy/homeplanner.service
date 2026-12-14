@@ -1,0 +1,21 @@
+[Unit]
+Description=HomeQuest planner (works out the steps for a goal)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/homeplanner/env
+WorkingDirectory=/opt/homeplanner
+ExecStart=/opt/planner/bin/python -m homeplanner.main
+Restart=always
+RestartSec=10
+User=homeplanner
+Group=homeplanner
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
