@@ -608,6 +608,26 @@ export async function seedDemo(repo: Repo): Promise<void> {
         },
         now - 30 * MIN,
       ),
+      srv(
+        {
+          type: 'planner-brief', forDay: addDays(today, 1), builtAt: now - 10 * MIN, toCheck: 1, unknown: [], ahead: [],
+          checkins: [{ goalId: 'demo-g1', title: 'Washing done and put away', done: 2, total: 6, question: 'Nothing’s moved for a few days. Still on?' }],
+          items: [
+            {
+              occKey: 'demo-swim|tomorrow', calId: 'demo-swim', title: 'Swimming', start: '17:30', allDay: false, members: [maya], kitKey: 'swimming', kitSource: 'starter',
+              steps: [
+                { id: 'pack_swim_bag', title: 'Pack the swim bag', who: 'anyone', minutes: 10, lead: 'evening-before', at: tsOf(today, '19:30'), assignee: maya, state: 'assumed', check: false, source: 'starter', taskId: 'pb-demo-bag' },
+                { id: 'pack_a_snack', title: 'Pack a snack for after', who: 'anyone', minutes: 5, lead: 'before', at: tsOf(addDays(today, 1), '16:55'), assignee: maya, state: 'assumed', check: false, source: 'starter', taskId: 'pb-demo-snack' },
+              ],
+            },
+            {
+              occKey: 'demo-pottery|tomorrow', calId: 'demo-pottery', title: 'Pottery club', start: '16:00', allDay: false, members: [maya], kitKey: 'pottery_club', kitSource: 'learned',
+              steps: [{ id: 'pack_apron', title: 'Pack the apron', who: 'anyone', minutes: 5, lead: 'evening-before', at: tsOf(today, '19:30'), assignee: maya, state: 'assumed', check: true, source: 'learned', taskId: 'pb-demo-apron' }],
+            },
+          ],
+        },
+        now - 10 * MIN,
+      ),
       srv({ type: 'planner-goal', goalId: 'demo-g2', text: 'Friends round for dinner on Saturday', by: alex }, g2),
       srv(
         {

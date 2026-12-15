@@ -19,6 +19,11 @@ class Family:
     decisions: dict[str, dict] = field(default_factory=dict)      # goalId -> latest planner-accept
     learned: dict[str, dict] = field(default_factory=dict)        # action name -> latest planner-action body
     settings: dict = field(default_factory=dict)                  # latest planner-settings
+    cal: dict[str, dict] = field(default_factory=dict)            # calId -> latest cal event
+    briefs: dict[str, dict] = field(default_factory=dict)         # day -> latest planner-brief
+    answers: list[dict] = field(default_factory=list)             # planner-answer events, in order
+    kits: dict[str, dict] = field(default_factory=dict)           # kit key -> latest planner-kit (learned prep lists)
+    alerts: dict[str, int] = field(default_factory=dict)          # planner-alerted key -> ts (alerts already sent)
 
     def people(self) -> dict[str, dict]:
         """Active parents and children (babies and pets don't do steps)."""
@@ -60,4 +65,14 @@ def fold(events: list[dict]) -> Family:
             f.learned[e["action"]["name"]] = {**e["action"], "deleted": bool(e.get("deleted"))}
         elif t == "planner-settings":
             f.settings = e
+        elif t == "cal" and e.get("calId"):
+            f.cal[e["calId"]] = e
+        elif t == "planner-brief" and e.get("forDay"):
+            f.briefs[e["forDay"]] = e
+        elif t == "planner-answer" and e.get("occKey"):
+            f.answers.append(e)
+        elif t == "planner-kit" and e.get("key"):
+            f.kits[e["key"]] = e
+        elif t == "planner-alerted" and e.get("key"):
+            f.alerts[e["key"]] = e["ts"]
     return f

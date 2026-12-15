@@ -5,6 +5,7 @@
     python -m homeplanner.main --check    check the settings and connections, then exit
 
 Logs record counts and outcomes only, never goal text, titles or names (the same rule as the home server).
+Each tick: goals (engine.py), then briefs, steps into tasks, alerts and learning (scheduler.py).
 A tiny health endpoint answers GET /health on HEALTH_PORT (default 8795) with the last tick time.
 """
 
@@ -21,7 +22,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from . import __version__
 from .engine import Planner
-from .llm import Brain, Gemini, Ollama
+from .llm import Brain, Capacity, Gemini, Ollama
+from .notify import Push
+from .scheduler import Scheduler
 from .supa import EventLog
 from .world import Weather
 
@@ -34,7 +37,7 @@ def env(name: str, default: str | None = None) -> str | None:
     return v.strip() if isinstance(v, str) else v
 
 
-def build() -> tuple[EventLog, Planner]:
+def build() -> tuple[EventLog, Planner, Scheduler]:
     missing = [n for n in ("SUPABASE_URL", "SUPABASE_ANON_KEY", "FAMILY_KEY") if not env(n)]
     if missing:
         sys.exit(f"Missing settings: {', '.join(missing)} (see /etc/homeplanner/env)")
@@ -45,10 +48,13 @@ def build() -> tuple[EventLog, Planner]:
         models.append(Ollama(env("OLLAMA_URL"), env("OLLAMA_MODEL", "qwen3:30b"), float(env("OLLAMA_TIMEOUT", "360"))))
     if env("GEMINI_API_KEY"):
         models.append(Gemini(env("GEMINI_API_KEY"), (env("GEMINI_MODELS", "gemini-3.8-flash,gemini-3.1-flash-lite") or "").split(",")))
-    brain = Brain(models) if models else None
+    brain = Brain(models, Capacity(float(env('OLLAMA_BUSY_MINUTES', '15')))) if models else None
     lat, lon = env("WEATHER_LAT"), env("WEATHER_LON")
     weather = Weather(float(lat) if lat else None, float(lon) if lon else None, tz)
-    return events, Planner(events, brain, weather)
+    planner = Planner(events, brain, weather)
+    push = Push(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), env("FAMILY_KEY")) if env("ALERTS", "on") != "off" else None
+    sched = Scheduler(events, brain, push, planner.now, brief_at=env("BRIEF_AT", "19:00"), read_out=env("READ_OUT", "off") == "on")
+    return events, planner, sched
 
 
 class Health(BaseHTTPRequestHandler):
@@ -68,7 +74,7 @@ class Health(BaseHTTPRequestHandler):
         pass
 
 
-def check(events: EventLog, planner: Planner) -> int:
+def check(events: EventLog, planner: Planner, sched: Scheduler) -> int:
     ok = True
     try:
         n = events.pull()
@@ -91,6 +97,11 @@ def check(events: EventLog, planner: Planner) -> int:
     st, plan = solve([{"name": "a", "title": "A", "who": "anyone", "minutes": 1, "pre": [], "add": ["x"]}], {"people": {"m1": {"adult": True}}, "true": []}, ["x"])
     print("Fast Downward: OK" if plan else f"Fast Downward: FAILED ({st})")
     ok = ok and bool(plan)
+    if sched.push:
+        st = sched.push.check()
+        print("Alerts (push): OK" if st == 200 else f"Alerts (push): FAILED ({st}) - is push set up in Supabase? See the app's docs/PUSH_NOTIFICATIONS.md")
+    else:
+        print("Alerts (push): off (ALERTS=off)")
     d = planner.weather.dry(events.day(int(time.time() * 1000)))
     print(f"Weather: {'not set' if planner.weather.lat is None else ('dry today' if d else 'not dry today' if d is False else 'unavailable')}")
     return 0 if ok else 1
@@ -102,9 +113,9 @@ def main() -> int:
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
     logging.basicConfig(level=env("LOG_LEVEL", "INFO"), format="%(levelname)s %(name)s: %(message)s")
-    events, planner = build()
+    events, planner, sched = build()
     if a.check:
-        return check(events, planner)
+        return check(events, planner, sched)
     if not a.once:
         port = int(env("HEALTH_PORT", "8795"))
         threading.Thread(target=HTTPServer(("0.0.0.0", port), Health).serve_forever, daemon=True).start()
@@ -113,7 +124,7 @@ def main() -> int:
     while True:
         try:
             events.pull()
-            n = planner.tick()
+            n = planner.tick() + sched.tick()
             if n:
                 log.info("wrote %d events", n)
             STATE["lastTick"], STATE["lastError"] = time.time(), None

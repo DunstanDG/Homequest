@@ -34,7 +34,11 @@ last tick. Logs carry counts and outcomes only, never goal text, titles or names
 | `llm.py` | Goal → facts, missing fact → new action. Ollama first, Gemini fallback, names hidden from the cloud. |
 | `world.py` | What's true now: people, drivers, car, weather (Open-Meteo), stock (the shopping list). |
 | `state.py` | Folds the family log (latest wins, `void` undoes). |
-| `engine.py` | The goal lifecycle: thinking → ready → active → done, blocked/failed/cancelled. |
+| `engine.py` | The goal lifecycle: queued → thinking → ready → active → done, blocked/failed/cancelled; waits for the local model unless urgent. |
+| `scheduler.py` | The brief each tick: rebuild today's and tomorrow's, steps into tasks, alerts (tomorrow's brief, coming up, step reminders), learning prep lists when there's capacity. |
+| `brief.py`, `kits.py` | What a calendar item needs getting ready (starter and learned prep lists), and the family's answers (once / always). |
+| `notify.py` | Queues push alerts in the family's `scheduled_notifications` table, with the app's own tags. |
+| `recur.py` | Calendar repeats, ported from the app. |
 | `supa.py` | PostgREST pull/push with the anon key and `x-family-key`, like the app. No service-role key. |
 | `main.py` | The loop, `--once`, `--check`, health endpoint. |
 

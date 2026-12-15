@@ -52,3 +52,61 @@ Steps with no person (a wash cycle, drying) run on their own: the next step come
   planner learned about it (garden bags, say), in which case it is bought once before it counts.
 - Weather beyond about two weeks counts as not dry, so plans far ahead may show as blocked until the forecast covers them.
 - Private calendar events are never seen by the planner (it has no member keys).
+
+# The brief (0.22): scheduled, not on demand
+
+The planner shares the home server's language model with Hermes, Mail Radar and Hindsight, so it doesn't promise
+instant answers. It works through a queue, ordered by urgency and by what the server can do right now, and hands the
+family a **brief** to correct rather than a finished plan.
+
+Plan → **Brief** (`/plan/brief`), Today and Tomorrow.
+
+## What's in a brief
+
+- **What's on:** each calendar item starting that day (meals and work are skipped), with the **prep steps** the planner
+  has assumed: pack the swim bag the evening before, a snack just before, buy a present two days before a party.
+- **Getting ready for later:** early steps for later items that fall on this day.
+- **New to me:** a kind of item the planner hasn't seen. It learns a prep list (the language model proposes up to 4
+  small steps, checked like everything else) and flags those steps **new** until someone says they look right.
+- **Check-ins:** a started goal that hasn't moved for 3 days, or a long goal's weekly check-in: **Still on** or **Stop it**.
+
+**Silence means yes.** An assumed step goes ahead unless someone unticks it or changes it. Answers are
+`planner-answer` events: skip, keep, change (new wording and when), add, for **just this time** (one occurrence) or
+**always** (every item of that kind: "the swim bag lives in the car"). "Always" answers are how the brief asks less
+over time. Children can see the brief; parents answer it.
+
+## Steps become tasks, with the existing alerts
+
+Within 6 hours of a step's time, it becomes an ordinary task (`pb-…` id, source `planner:brief:<occKey>:<step>`) on
+the right person's Today: the person going does "anyone" steps (they pack their own bag), a parent does grown-up ones.
+Unticking it later, or deleting the calendar item, takes the task back.
+
+Alerts all go through the family's existing `scheduled_notifications` table, so the send function's calm rules apply
+(daily caps, morning summary, quiet while paused, bundling):
+
+| Alert | When | Tag | Opens |
+| --- | --- | --- | --- |
+| Step coming up | 15 minutes before the step | `task:<taskId>`, the app's own task reminder tag, so editing or finishing the task in the app replaces or cancels it | Today |
+| Tomorrow's brief | `BRIEF_AT` (19:00), to each parent, if anything's on | `planner-brief:<day>:<member>` | Brief |
+| Coming up (fast lane) | at once, for something added today that starts within 4 hours and no brief covered | `planner-soon:<occKey>:<member>` | Brief |
+
+With `READ_OUT=on` the step tasks are also marked `announce`, so a read-out tablet or the speakers say them at their
+time (docs/ANNOUNCEMENTS.md). Each alert is recorded as a `planner-alerted` event, so a restart never repeats one.
+
+## Capacity and urgency
+
+| Work | Local model (Ollama) | Cloud model (Gemini) |
+| --- | --- | --- |
+| Brief, steps, alerts | not needed | not needed |
+| Learning a prep list | whenever it's free | only within 12 hours of the item, or after 06:00 on its day |
+| A "Work it out" goal | whenever it's free | at once for a goal due today or tomorrow; otherwise from 06:00 after it was asked |
+
+When the local model fails (busy, timeout) it's left alone for 15 minutes (`OLLAMA_BUSY_MINUTES`). A goal that has to
+wait shows **queued** with the time it'll be ready by ("by 06:00 tomorrow, sooner if it frees up"). Names never go to
+the cloud model (Person 1, Person 2…).
+
+## Limits
+
+- Prep timing is fixed per kind of lead (19:30 the evening before, 07:30 in the morning…).
+- School-pack repeats (Week A/B, term dates) aren't read by the planner: school-day items fall back to Monday to Friday.
+- "On the way" steps are timed 30 minutes before the start; the planner doesn't route a stop into the journey.

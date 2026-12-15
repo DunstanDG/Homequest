@@ -163,35 +163,81 @@ class Gemini(Model):
         raise last or RuntimeError("no Gemini model answered")
 
 
+class Capacity:
+    """Is the local model free? A failure (busy, timeout, refused) marks it busy for a while; nothing waits on it."""
+
+    def __init__(self, busy_minutes: float = 15, clock=None):
+        import time as _t
+        self.busy_until = 0.0
+        self.busy_minutes = busy_minutes
+        self.clock = clock or _t.time
+
+    def local_free(self) -> bool:
+        return self.clock() >= self.busy_until
+
+    def mark_busy(self) -> None:
+        self.busy_until = self.clock() + self.busy_minutes * 60
+
+
 class Brain:
-    """Ask each model in turn; each gets one retry with its mistakes pointed out."""
+    """Ask each allowed model in turn; each gets one retry with its mistakes pointed out.
 
-    def __init__(self, models: list[Model]):
+    The local model is skipped while Capacity says it's busy. Cloud models are only asked when the caller allows it
+    (urgent work, or work past its deadline). `last_waiting` says whether the last call gave up only because the
+    allowed models were busy, so the caller can queue the job instead of calling it failed.
+    """
+
+    def __init__(self, models: list[Model], capacity: Capacity | None = None):
         self.models = models
+        self.capacity = capacity or Capacity()
+        self.last_waiting = False
 
-    def _ask_checked(self, prompt: str, schema: dict, check: Callable[[dict], list[str]], names: Names) -> tuple[dict | None, str]:
+    def has_cloud(self) -> bool:
+        return any(m.cloud for m in self.models)
+
+    def _ask_checked(self, prompt: str, schema: dict, check: Callable[[dict], list[str]], names: Names, allow_cloud: bool = True) -> tuple[dict | None, str]:
+        self.last_waiting = False
+        tried_any = False
+        held_back = False
         for m in self.models:
+            if m.cloud and not allow_cloud:
+                held_back = True
+                continue
+            if not m.cloud and not self.capacity.local_free():
+                continue
+            tried_any = True
             p = names.hide(prompt) if m.cloud else prompt
             for attempt in range(2):
                 try:
                     ans = m.ask(p, schema)
-                except Exception as e:  # network, timeout, bad JSON
+                except Exception as e:  # network, timeout, busy, bad JSON
                     log.warning("model %s failed: %s", m.name, type(e).__name__)
+                    if not m.cloud:
+                        self.capacity.mark_busy()
+                        self.last_waiting = True
                     break
                 errs = check(ans)
                 if not errs:
                     if m.cloud:
                         ans = json.loads(names.show(json.dumps(ans)))
+                    self.last_waiting = False
                     return ans, m.name
                 log.info("model %s answer rejected (%d problems)", m.name, len(errs))
                 p = p + "\n\nYour last answer had these problems, fix them:\n- " + "\n- ".join(errs) + "\nLast answer: " + json.dumps(ans)[:1500]
+        if not tried_any or held_back:
+            self.last_waiting = True  # a model we're allowed to use later may still answer
         return None, ""
 
-    def formalise(self, goal: str, vocab: list[str], today: str, names: Names) -> tuple[dict | None, str]:
+    def formalise(self, goal: str, vocab: list[str], today: str, names: Names, allow_cloud: bool = True) -> tuple[dict | None, str]:
         prompt = GOAL_PROMPT.format(today=today, goal=goal.replace('"', "'"), vocab=", ".join(vocab), external=", ".join(sorted(EXTERNAL_FACTS)))
-        return self._ask_checked(prompt, GOAL_SCHEMA, check_goal, names)
+        return self._ask_checked(prompt, GOAL_SCHEMA, check_goal, names, allow_cloud)
 
-    def propose_action(self, fact: str, goal: str, library: list[dict], names: Names) -> tuple[dict | None, str]:
+    def propose_action(self, fact: str, goal: str, library: list[dict], names: Names, allow_cloud: bool = True) -> tuple[dict | None, str]:
         facts = sorted({f for a in library for f in a["pre"] + a["add"]})
         prompt = ACTION_PROMPT.format(fact=fact, goal=goal.replace('"', "'"), facts=", ".join(facts), external=", ".join(sorted(EXTERNAL_FACTS)))
-        return self._ask_checked(prompt, ACTION_SCHEMA, lambda a: validate_action(dict(a), library, must_add=fact), names)
+        return self._ask_checked(prompt, ACTION_SCHEMA, lambda a: validate_action(dict(a), library, must_add=fact), names, allow_cloud)
+
+    def propose_kit(self, title: str, category: str, when: str, names: Names, allow_cloud: bool = True) -> tuple[dict | None, str]:
+        from .kits import KIT_PROMPT, KIT_SCHEMA, check_kit
+        prompt = KIT_PROMPT.format(title=title.replace('"', "'"), category=category or "other", when=f", {when}" if when else "")
+        return self._ask_checked(prompt, KIT_SCHEMA, check_kit, names, allow_cloud)

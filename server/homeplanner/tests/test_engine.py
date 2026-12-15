@@ -194,6 +194,7 @@ def test_bad_answers_are_sent_back_once_then_the_next_model_is_tried():
     cloud = Scripted([("dinner", {"goal": ["dinner_ready"], "date": None, "title": "Dinner with Person 2"})], cloud=True)
     p = Planner(log, Brain([local, cloud]), Dry(True), now=clock)
     add_goal(log, "Make dinner with Alex")
+    clock.t += 11 * 3_600_000  # past the 06:00 deadline, so the cloud model is allowed
     p.tick()
     plan = plan_of(log)
     assert plan["status"] == "ready"

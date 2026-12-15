@@ -43,6 +43,18 @@ export const AREA_LABEL: Record<Area, { label: string; emoji: string }> = {
 }
 
 export const RELEASES: ReleaseNote[] = [
+  // ---------------------------------------------------------------- 15 December 2026 (0.22, the brief)
+  {
+    id: '2026-12-15-brief',
+    date: '2026-12-15',
+    audience: 'parent',
+    area: 'plan',
+    emoji: '📋',
+    title: 'The brief: what’s on, and what I’ve assumed',
+    short: 'Brief',
+    body: 'Each evening the planner on the home server looks at tomorrow’s calendar and works out what needs getting ready: pack the swim bag, buy a present. Untick what isn’t needed or change it, just this time or always. If you do nothing, it goes ahead, and each step turns up on the right person’s Today with a reminder.',
+    to: '/plan/brief',
+  },
   // ---------------------------------------------------------------- 14 December 2026 (0.21, work it out)
   {
     id: '2026-12-14-work-it-out',

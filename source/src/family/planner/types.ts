@@ -60,7 +60,7 @@ export interface PlannerStep {
   shop?: string
 }
 
-export type PlanStatus = 'thinking' | 'ready' | 'active' | 'blocked' | 'failed' | 'rejected' | 'cancelled' | 'done'
+export type PlanStatus = 'queued' | 'thinking' | 'ready' | 'active' | 'blocked' | 'failed' | 'rejected' | 'cancelled' | 'done'
 
 /** Written by the planner. Latest wins per goalId. */
 export interface PlannerPlanEvent extends EventBase {
@@ -88,7 +88,85 @@ export interface PlannerActionEvent extends EventBase {
   deleted?: boolean
 }
 
-export type PlannerEvent = PlannerGoalEvent | PlannerAcceptEvent | PlannerSettingsEvent | PlannerPlanEvent | PlannerActionEvent
+// ------------------------------------------------------------------ the brief (scheduled planner, 0.22)
+
+/** When a prep step happens. days-before:N = 17:00, N days before. */
+export type StepLead = 'evening-before' | 'morning' | 'before' | 'on-the-way' | `days-before:${number}`
+
+/** assumed = going ahead unless someone says otherwise (silence means yes). */
+export type BriefStepState = 'assumed' | 'kept' | 'skipped' | 'changed' | 'added'
+
+export interface BriefStep {
+  id: string
+  title: string
+  who: 'anyone' | 'adult'
+  minutes: number
+  lead: StepLead
+  /** When it should happen (ms). */
+  at: number
+  assignee?: MemberId
+  state: BriefStepState
+  /** Learned by the planner and not yet confirmed: worth a look. */
+  check: boolean
+  source: 'starter' | 'learned' | 'added'
+  /** The task it becomes, once it's within a few hours. */
+  taskId: string
+}
+
+export interface BriefItem {
+  /** `${calId}|${day}`: one occurrence. */
+  occKey: string
+  calId: string
+  title: string
+  start?: string | null
+  end?: string | null
+  allDay: boolean
+  members: MemberId[]
+  everyone?: boolean
+  /** The kind of item, for "always" answers. */
+  kitKey: string
+  kitSource: 'starter' | 'learned' | 'unknown'
+  steps: BriefStep[]
+}
+
+export interface BriefCheckin {
+  goalId: string
+  title: string
+  done: number
+  total: number
+  question: string
+}
+
+/** Written by the planner, rebuilt whenever the calendar or an answer changes. Latest wins per forDay. */
+export interface PlannerBriefEvent extends EventBase {
+  type: 'planner-brief'
+  forDay: Ymd
+  items: BriefItem[]
+  /** New kinds of item the planner is still learning about. */
+  unknown: { occKey: string; calId: string; title: string; kitKey: string; start?: string | null }[]
+  checkins: BriefCheckin[]
+  /** Early steps for later items that fall on this day ("buy a present" two days before a party). */
+  ahead?: { occKey: string; title: string; day: Ymd; start?: string | null; step: BriefStep }[]
+  toCheck: number
+  builtAt: number
+}
+
+/** Someone's answer to the brief. "always" applies to every item of that kind (kitKey); "once" to one occurrence. */
+export interface PlannerAnswerEvent extends EventBase {
+  type: 'planner-answer'
+  occKey: string
+  kitKey?: string
+  itemId?: string
+  answer: 'skip' | 'keep' | 'change' | 'add' | 'remove' | 'stop'
+  scope: 'once' | 'always'
+  title?: string
+  lead?: StepLead
+  who?: 'anyone' | 'adult'
+  note?: string
+  by: MemberId
+}
+
+export type PlannerEvent = PlannerGoalEvent | PlannerAcceptEvent | PlannerSettingsEvent | PlannerPlanEvent | PlannerActionEvent | PlannerBriefEvent | PlannerAnswerEvent
 
 export interface PlannerState {
   goals: Record<string, PlannerGoalEvent>
@@ -97,6 +175,9 @@ export interface PlannerState {
   settings?: PlannerSettingsEvent
   /** Learned kinds of step, by name. */
   learned: Record<string, PlannerActionEvent>
+  briefs: Record<Ymd, PlannerBriefEvent>
+  /** Answers to the brief, oldest first (the last 300). */
+  answers: PlannerAnswerEvent[]
 }
 
-export const emptyPlanner = (): PlannerState => ({ goals: {}, plans: {}, decisions: {}, learned: {} })
+export const emptyPlanner = (): PlannerState => ({ goals: {}, plans: {}, decisions: {}, learned: {}, briefs: {}, answers: [] })

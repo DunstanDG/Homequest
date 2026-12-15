@@ -1,6 +1,7 @@
 """The planner's loop over the family log.
 
 A goal goes through:
+    queued (the home server is busy; it'll be worked out by the morning) ->
     thinking -> ready (a plan to look at) -> active (accepted: steps become tasks as they come due) -> done
 or  blocked (the world has to change first; retried every hour) / failed / rejected / cancelled.
 
@@ -32,7 +33,8 @@ log = logging.getLogger("homeplanner.engine")
 
 RETRY_BLOCKED_MS = 60 * 60_000
 MAX_ROUNDS = 6
-LIVE = {"thinking", "ready", "active", "blocked"}
+LIVE = {"queued", "thinking", "ready", "active", "blocked"}
+DEADLINE_HOUR = 6  # non-urgent goals may wait for the local model until 06:00, then the cloud model is allowed
 
 BLOCKER_WORDS = {
     "dry_weather": "a dry day",
@@ -49,6 +51,40 @@ def _person_minutes(steps: list[dict]) -> int:
 class Planner:
     def __init__(self, events: EventLog, brain: Brain | None, weather: Weather, now=lambda: int(time.time() * 1000), solve_timeout: float = 30):
         self.log, self.brain, self.weather, self.now, self.solve_timeout = events, brain, weather, now, solve_timeout
+
+    # ------------------------------------------------------------------ capacity and urgency
+
+    def deadline(self, goal: dict) -> int:
+        """When a goal must be worked out by. A goal for today or tomorrow is urgent; anything else can wait for
+        the local model until 06:00 after it was asked (so it's ready for the morning)."""
+        from datetime import datetime, timedelta
+        today = self._today()
+        tomorrow = (date.fromisoformat(today) + timedelta(days=1)).isoformat()
+        if goal.get("date") and goal["date"] <= tomorrow:
+            return goal["ts"]
+        asked = datetime.fromtimestamp(goal["ts"] / 1000, self.log.tz)
+        when = asked.replace(hour=DEADLINE_HOUR, minute=0, second=0, microsecond=0)
+        if when <= asked:
+            when += timedelta(days=1)
+        return int(when.timestamp() * 1000)
+
+    def allow_cloud(self, goal: dict) -> bool:
+        return self.now() >= self.deadline(goal)
+
+    def can_think(self, goal: dict) -> bool:
+        if self.brain is None:
+            return True  # work_out reports the missing model
+        return self.brain.capacity.local_free() or (self.allow_cloud(goal) and self.brain.has_cloud())
+
+    def _queued(self, goal: dict, actor: str, out: list[dict], plan: dict | None) -> None:
+        if plan and plan.get("status") == "queued" and plan.get("goalTs") == goal["ts"]:
+            return
+        from datetime import datetime
+        by = datetime.fromtimestamp(self.deadline(goal) / 1000, self.log.tz)
+        msg = (f"The home server is busy. I'll have this worked out by {by.strftime('%H:%M')}"
+               + ("" if by.date().isoformat() == self._today() else " tomorrow") + ", sooner if it frees up.")
+        self._write_plan(actor, {"goalId": goal["goalId"], "planId": uid("pp"), "goalTs": goal["ts"], "status": "queued",
+                                 "title": goal.get("text", "")[:60], "steps": [], "message": msg}, out)
 
     # ------------------------------------------------------------------ helpers
 
@@ -97,8 +133,11 @@ class Planner:
             if plan and plan.get("status") in LIVE:
                 self._cancel(fam, plan, actor, out)
             return
-        if plan is None or plan.get("goalTs") != goal["ts"]:
-            self._think(fam, goal, actor, out)
+        if plan is None or plan.get("goalTs") != goal["ts"] or plan.get("status") == "queued":
+            if self.can_think(goal):
+                self._think(fam, goal, actor, out, quiet=bool(plan and plan.get("status") == "queued"))
+            else:
+                self._queued(goal, actor, out, plan)
             return
         status = plan.get("status")
         if status == "thinking" and self.now() - plan["ts"] > 30 * 60_000:
@@ -135,6 +174,9 @@ class Planner:
         if not quiet:
             self.log.push([make_event(self.log, actor, {"type": "planner-plan", **base, "status": "thinking", "updatedAt": self.now()}, self.now())])
         result = self.work_out(fam, goal)
+        if result.get("status") == "queued":
+            self._queued(goal, actor, out, fam.plans.get(gid))
+            return
         learned_events = [make_event(self.log, actor, {"type": "planner-action", "action": a, "goalId": gid, "model": result.get("model")}, self.now() + i)
                           for i, a in enumerate(result.pop("learned_actions", []))]
         out.extend(learned_events)
@@ -149,7 +191,10 @@ class Planner:
         names = Names([m.get("name", "") for m in fam.people().values()])
         library = self.library(fam)
         usual = stock_items(STARTER_ACTIONS)
-        formal, model = self.brain.formalise(goal.get("text", ""), fact_vocabulary(library), today, names)
+        cloud = self.allow_cloud(goal)
+        formal, model = self.brain.formalise(goal.get("text", ""), fact_vocabulary(library), today, names, allow_cloud=cloud)
+        if not formal and self.brain.last_waiting:
+            return {"status": "queued"}
         if not formal:
             return {"status": "failed", "message": "I couldn't turn that into something to plan. Try saying what should be true when it's done, like \"washing done and put away\"."}
         day = goal.get("date") or formal.get("date") or today
@@ -182,7 +227,9 @@ class Planner:
                 if fact.startswith("have_"):
                     library.extend(a for a in shop_actions(fact[5:]) if a["name"] not in {x["name"] for x in library})
                     continue
-                action, amodel = self.brain.propose_action(fact, goal.get("text", ""), library, names)
+                action, amodel = self.brain.propose_action(fact, goal.get("text", ""), library, names, allow_cloud=cloud)
+                if not action and self.brain.last_waiting:
+                    return {"status": "queued"}
                 if not action:
                     return {"status": "failed", "title": title, "facts": facts,
                             "message": f"I don't know how to get to \"{fact.replace('_', ' ')}\" yet, and the language model couldn't suggest a step I trust.",
