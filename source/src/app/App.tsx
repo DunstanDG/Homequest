@@ -35,6 +35,8 @@ import { HouseRun } from '@/screens/house/HouseRun'
 import { HouseStart } from '@/screens/house/HouseStart'
 import { ProjectScreen } from '@/screens/plan/ProjectScreen'
 import { PlanAThing } from '@/screens/plan/PlanAThing'
+import { Planner } from '@/screens/plan/Planner'
+import { Brief } from '@/screens/plan/Brief'
 import { LearnHome, LearnPlay, LearnRewards, LearnSkillMap, LearnSpelling, LearnSpellingPlay } from '@/screens/learn/lazy'
 import { QuickAdd } from './QuickAdd'
 import { useAppNightMode } from './night'
@@ -93,6 +95,8 @@ function Shell({ newPerson }: { newPerson: boolean }) {
             <Route path="/house/rooms" element={<HouseCatalog />} />
             <Route path="/project/:id" element={<ProjectScreen />} />
             <Route path="/plan/new-thing" element={<PlanAThing />} />
+            <Route path="/plan/work-it-out" element={<Planner />} />
+            <Route path="/plan/brief" element={<Brief />} />
             <Route path="/together" element={<Navigate to="/calendar?v=plans" replace />} />
             <Route path="/care" element={<Care />} />
             <Route path="/vault" element={<Vault />} />

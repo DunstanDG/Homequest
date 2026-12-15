@@ -1,0 +1,24 @@
+[Unit]
+Description=HomeQuest planner (works out the steps for a goal)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/homeplanner/env
+# Fast Downward writes scratch files into the working folder, so it must be writable by the service user.
+StateDirectory=homeplanner
+WorkingDirectory=/var/lib/homeplanner
+Environment=PYTHONPATH=/opt/homeplanner
+ExecStart=/opt/planner/bin/python -m homeplanner.main
+Restart=always
+RestartSec=10
+User=homeplanner
+Group=homeplanner
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

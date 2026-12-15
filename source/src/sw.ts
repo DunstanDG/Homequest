@@ -52,7 +52,7 @@ interface PushPayload {
  * questions and the notes they send the other parents open Today, where they can be answered; round table notes open
  * the round table. */
 const pushUrl = (tag = ''): string =>
-  /^hs:roundtable/.test(tag) ? './#/round-table' : /^hs:(morning|nudge|late|swap):/.test(tag) ? './' : tag.startsWith('hs:') ? './#/travel' : './'
+  /^planner-(brief|soon):/.test(tag) ? './#/plan/brief' : /^hs:roundtable/.test(tag) ? './#/round-table' : /^hs:(morning|nudge|late|swap):/.test(tag) ? './' : tag.startsWith('hs:') ? './#/travel' : './'
 
 self.addEventListener('push', (event: PushEvent) => {
   let data: PushPayload = {}

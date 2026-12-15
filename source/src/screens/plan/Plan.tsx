@@ -65,6 +65,12 @@ export function Plan() {
           <Link to="/plan/new-thing" className="btn small ghost" aria-label="Plan a thing: break an event into small steps">
             <Icon name="plus" size={16} /> Plan a thing
           </Link>
+          <Link to="/plan/brief" className="btn small ghost" aria-label="Brief: what's on, what I've assumed, and check-ins">
+            <Icon name="list" size={16} /> Brief
+          </Link>
+          <Link to="/plan/work-it-out" className="btn small ghost" aria-label="Work it out: say what you want done and get the steps">
+            <Icon name="compass" size={16} /> Work it out
+          </Link>
           {me.role === 'parent' && (
             <Link to="/week" className={`btn small${summitNudge ? ' primary' : ' ghost'} summit-label`} aria-label={summitDone ? 'Weekly plan (done this week)' : 'Weekly plan: plan the week ahead'}>
               <Icon name="compass" size={16} /> {summitDone ? 'Week planned' : 'Plan the week'}
