@@ -47,6 +47,9 @@ import { CalmShell } from '@/ui/calmShell'
 import { CalmSettings } from '@/screens/settings/CalmSettings'
 import { AnnounceSettings } from '@/screens/settings/AnnounceSettings'
 import { TaskAnnouncer } from './announcer'
+import { viewFor } from './view'
+import { HomeRoutes } from '@/screens/home/lazy'
+import { ViewSettings } from '@/screens/settings/ViewSettings'
 
 function Shell({ newPerson }: { newPerson: boolean }) {
   const { pathname } = useLocation()
@@ -73,9 +76,10 @@ function Shell({ newPerson }: { newPerson: boolean }) {
   const now = useNow(60_000)
   const hideTabs = FULLSCREEN.some((p) => isUnder(pathname, p))
   const news = unseenNewsCount(state, settings)
-  const tabs = tabsFor(roleOf(me))
+  const view = viewFor(settings, me)
+  const tabs = tabsFor(roleOf(me), view)
   const current = activeTab(tabs, pathname)
-  const moreDot = hubHasNews({ f, me, now, news })
+  const moreDot = hubHasNews({ f, me, now, news, view })
   const showAdd = !hideTabs && !NO_ADD.some((p) => isUnder(pathname, p))
   return (
     <>
@@ -85,7 +89,9 @@ function Shell({ newPerson }: { newPerson: boolean }) {
       <div className={`app-body${hideTabs ? ' no-tabs' : ''}${showAdd ? ' has-fab' : ''}`}>
         <ErrorBoundary resetKey={pathname}>
           <Routes>
-            <Route path="/" element={<Today />} />
+            <Route path="/" element={view === 'assistant' ? <Navigate to="/home" replace /> : <Today />} />
+            <Route path="/today" element={<Today />} />
+            <Route path="/home/*" element={view === 'assistant' ? <HomeRoutes /> : <Navigate to="/" replace />} />
             <Route path="/calendar" element={<Calendar />} />
             <Route path="/plan" element={<Plan />} />
             <Route path="/run/:id" element={<RunScreen />} />
@@ -121,6 +127,7 @@ function Shell({ newPerson }: { newPerson: boolean }) {
             <Route path="/more" element={<More />} />
             <Route path="/settings" element={<SettingsHub />} />
             <Route path="/settings/calm" element={<CalmSettings />} />
+            <Route path="/settings/view" element={<ViewSettings />} />
             <Route path="/settings/announcements" element={<AnnounceSettings />} />
             {import.meta.env.DEV && <Route path="/dev" element={<Gallery />} />}
             <Route path="*" element={<Navigate to="/" replace />} />

@@ -43,6 +43,29 @@ export const AREA_LABEL: Record<Area, { label: string; emoji: string }> = {
 }
 
 export const RELEASES: ReleaseNote[] = [
+  // ---------------------------------------------------------------- 22 December 2026 (0.23, a new look to try)
+  {
+    id: '2026-12-22-new-look',
+    date: '2026-12-22',
+    audience: 'parent',
+    area: 'today',
+    emoji: '🌅',
+    title: 'A new look, if you’d like to try it',
+    short: 'New look',
+    body: 'A short look each morning and evening, the week and month at a glance, a page for each child’s calendar and homework, and a family catch-up for Sundays. Big jobs split into small steps, with a countdown where the sun goes down. Only your phone changes, and you can go back to classic whenever you like.',
+    to: '/settings/view',
+  },
+  {
+    id: '2026-12-22-new-look-child',
+    date: '2026-12-22',
+    audience: 'child',
+    area: 'today',
+    emoji: '🌻',
+    title: 'A new look to try',
+    short: 'New look',
+    body: 'One thing at a time, homework you can split into small bits, a page for games and coins, and what the family is up to. You can go back whenever you like.',
+    to: '/settings/view',
+  },
   // ---------------------------------------------------------------- 15 December 2026 (0.22, the brief)
   {
     id: '2026-12-15-brief',

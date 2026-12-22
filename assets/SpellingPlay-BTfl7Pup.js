@@ -1,4 +1,4 @@
-import{n as e}from"./rolldown-runtime-CbXtAM7H.js";import{_ as t,c as n,f as r,x as i}from"./vendor-DPl3JNZo.js";import{d as a,m as o,o as s,s as c,t as l,v as u}from"./primitives-RpD0bla9.js";import{Yt as d,en as f,nn as p,qt as m,rn as h,tn as g}from"./project-C7iGv-cA.js";import{c as _,l as v,s as y}from"./content-C8AYg1DY.js";var b=e(i(),1),x=`Key Stage 3 (Year 8 Benchmark Words)
+import{n as e}from"./rolldown-runtime-CbXtAM7H.js";import{_ as t,c as n,f as r,x as i}from"./vendor-DPl3JNZo.js";import{d as a,m as o,o as s,s as c,t as l,v as u}from"./primitives-BDmZ6Z2B.js";import{Yt as d,en as f,nn as p,qt as m,rn as h,tn as g}from"./project-DuhuBbDa.js";import{c as _,l as v,s as y}from"./content-C8AYg1DY.js";var b=e(i(),1),x=`Key Stage 3 (Year 8 Benchmark Words)
 Double Consonants & Tricky Vowels
 | Word (Ltrs) | POS | Phonetic | Game Clue / Definition | Suggested Backronym |
 |---|---|---|---|---|

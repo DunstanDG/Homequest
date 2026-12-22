@@ -10,6 +10,7 @@ import { openLocalStorage } from '@/storage/local'
 import { createMemoryStorage } from '@/storage/local'
 import { hashString } from '@/engine/rng'
 import { PARENT_UNLOCK_MS } from './config'
+import { demoView } from './view'
 import { SyncManager } from './syncManager'
 import { CoparentSyncManager } from './coparentSyncManager'
 
@@ -37,6 +38,10 @@ export interface Settings {
   notifyTypes?: Partial<Record<NotifyKind, boolean>>
   /** Calm and accessibility settings for the person holding this phone (src/app/calm.ts). */
   calm?: import('./calm').CalmPrefs
+  /** Which front end this phone shows (Settings › Classic or new look, src/app/view.ts). Missing means classic. */
+  view?: import('./view').ViewId
+  /** The new look's own small memory for this phone (src/app/view.ts). */
+  home?: import('./view').HomeMemory
   /** This device reads out tasks when they're due (Settings › Read-outs, src/app/announcer.tsx). */
   announcer?: import('./announcer').AnnouncerPrefs
 }
@@ -203,7 +208,7 @@ export function AppProvider({ registry, children, demo = false }: { registry: Re
         await sync.load()
         const coparentSync = new CoparentSyncManager(repo)
         await coparentSync.load()
-        const s = demo ? { trustDevice: true } : ((await storage.kv.get<Settings>('settings')) ?? {})
+        const s = demo ? { trustDevice: true, ...demoView(location.search) } : ((await storage.kv.get<Settings>('settings')) ?? {})
         if (cancelled) return
         setSettings(s)
         setReady({ repo, sync, coparentSync, settings: s })

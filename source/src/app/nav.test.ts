@@ -64,7 +64,7 @@ describe('the More hub', () => {
     const all = ids(p)
     for (const id of ['calm', 'people', 'coins', 'coparent', 'sync', 'private', 'homeserver', 'start', 'news', 'parent']) expect(all).toContain(id)
     const c = ids(settingsFor(x('child')))
-    expect(c).toEqual(['calm', 'news'])
+    expect(c).toEqual(['calm', 'view', 'news'])
   })
 
   it('shows what is waiting in Settings on its entry in More', () => {

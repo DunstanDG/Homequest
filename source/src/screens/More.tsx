@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useApp, useFamily, useLearner, useMe, useNow } from '@/app/context'
 import { GROUPS, hubFor, searchFeatures, type Feature, type FeatureCtx, type GroupId } from '@/app/nav'
 import { unseenNewsCount } from '@/screens/News'
+import { viewFor } from '@/app/view'
 import { Icon } from '@/ui/icons'
 import { SyncDot } from '@/ui/ux'
 import '../calm-nav.css'
@@ -96,7 +97,7 @@ export function More() {
   const now = useNow(60_000)
   const { settings } = useApp()
   const news = unseenNewsCount(useLearner(), settings)
-  const x = { f, me, now, news }
+  const x = { f, me, now, news, view: viewFor(settings, me) }
   const [q, setQ] = useState('')
   return (
     <div className="screen more">

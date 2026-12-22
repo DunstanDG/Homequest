@@ -1,5 +1,7 @@
 # Navigation
 
+The new look for Today (`/home`) is described in [ASSISTANT_VIEW.md](ASSISTANT_VIEW.md).
+
 `src/app/nav.ts` is the one place that says where everything lives:
 
 - `tabsFor(role)`: the tab bar. Parents: Today, Calendar, Plan, Care, More. Children: Today, Homework, Learn, Shop, More.
