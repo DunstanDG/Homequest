@@ -43,6 +43,18 @@ export const AREA_LABEL: Record<Area, { label: string; emoji: string }> = {
 }
 
 export const RELEASES: ReleaseNote[] = [
+  // ---------------------------------------------------------------- 22 December 2026 (0.23, a new look to try)
+  {
+    id: '2026-12-22-new-look',
+    date: '2026-12-22',
+    audience: 'parent',
+    area: 'today',
+    emoji: '🌅',
+    title: 'A new look for Today, if you’d like to try it',
+    short: 'New look',
+    body: 'A calmer Today with a short look each morning and evening, big jobs split into small steps, and a countdown where the sun goes down. Only your phone changes, and you can go back to classic whenever you like.',
+    to: '/settings/view',
+  },
   // ---------------------------------------------------------------- 15 December 2026 (0.22, the brief)
   {
     id: '2026-12-15-brief',

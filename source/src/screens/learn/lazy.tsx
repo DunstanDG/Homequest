@@ -10,7 +10,7 @@ const fallback = (
   </div>
 )
 
-function route(Comp: LazyExoticComponent<ComponentType>) {
+export function route(Comp: LazyExoticComponent<ComponentType>) {
   return function LazyRoute() {
     return (
       <Suspense fallback={fallback}>
@@ -22,7 +22,7 @@ function route(Comp: LazyExoticComponent<ComponentType>) {
 
 /** After a new version is deployed, a phone still running the old page asks for chunk files that no longer exist.
  * Reload once to pick up the new version instead of showing an error (the flag stops a reload loop). */
-function load<T>(f: () => Promise<T>): () => Promise<T> {
+export function load<T>(f: () => Promise<T>): () => Promise<T> {
   return () =>
     f().then(
       (m) => {

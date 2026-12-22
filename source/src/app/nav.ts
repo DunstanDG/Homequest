@@ -17,6 +17,7 @@ import { assistantUrl, pendingProposals } from '@/family/travel/assistant'
 import { isThisWeeksReady } from '@/family/travel/roundTable'
 import { ringingNow, serverOn } from '@/family/travel/travel'
 import type { FamilyState, Member } from '@/family/types'
+import type { ViewId } from './view'
 import type { IconName } from '@/ui/icons'
 
 export type Role = 'parent' | 'child'
@@ -32,16 +33,18 @@ export interface TabDef {
   also?: string[]
 }
 
-const TODAY: TabDef = { to: '/', label: 'Today', icon: 'home' }
+const TODAY: TabDef = { to: '/', label: 'Today', icon: 'home', also: ['/today'] }
+/** The new look's Today (src/screens/home). Everything else in the tab bar stays where it was. */
+const HOME: TabDef = { to: '/home', label: 'Today', icon: 'home', also: ['/', '/today'] }
 const CALENDAR: TabDef = { to: '/calendar', label: 'Calendar', icon: 'calendar' }
 const MORE: TabDef = { to: '/more', label: 'More', icon: 'grid' }
 
 /** Parents run the house: the week, the lists and care up front; the children's side (learning, school, approvals,
  * the shop) and settings are one tap away in More. Children get their own day, homework, games and coins up front;
  * the dog, the plants, the calendar and family lists are in More. */
-export function tabsFor(role: Role): TabDef[] {
+export function tabsFor(role: Role, view: ViewId = 'classic'): TabDef[] {
   if (role === 'parent')
-    return [TODAY, CALENDAR, { to: '/plan', label: 'Plan', icon: 'checklist', also: ['/project', '/run', '/house'] }, { to: '/care', label: 'Care', icon: 'hand', also: ['/baby', '/vault'] }, MORE]
+    return [view === 'assistant' ? HOME : TODAY, CALENDAR, { to: '/plan', label: 'Plan', icon: 'checklist', also: ['/project', '/run', '/house'] }, { to: '/care', label: 'Care', icon: 'hand', also: ['/baby', '/vault'] }, MORE]
   return [
     TODAY,
     { to: '/school', label: 'Homework', icon: 'school' },
@@ -61,7 +64,7 @@ export function activeTab(tabs: readonly TabDef[], pathname: string): string {
 }
 
 /** Screens that take the whole display (games, timers, the parent area). */
-export const FULLSCREEN = ['/play', '/parent', '/dev', '/timer', '/spelling/play', '/run', '/vault', '/week', '/summit', '/round-table', '/welcome', '/house/run', '/house/start', '/checkin']
+export const FULLSCREEN = ['/play', '/parent', '/dev', '/timer', '/spelling/play', '/run', '/vault', '/week', '/summit', '/round-table', '/welcome', '/house/run', '/house/start', '/checkin', '/home/morning', '/home/evening', '/home/split', '/home/timer']
 
 /** Screens with their own big add buttons (Care) or nothing to add (Learn, More). */
 export const NO_ADD = ['/house', '/care', '/project', '/learn', '/skills', '/rewards', '/news', '/spelling', '/baby', '/school', '/shop', '/more', '/settings', '/travel', '/assistant']
@@ -289,6 +292,17 @@ export const FEATURES: Feature[] = [
     group: 'comfort',
     roles: BOTH,
     keywords: 'calm accessibility overwhelmed pause motion text font focus quiet',
+  },
+
+  {
+    id: 'view',
+    emoji: '🌅',
+    label: 'New look for Today',
+    desc: 'Try the calmer Today with a morning and an evening look, or go back to classic',
+    to: '/settings/view',
+    group: 'comfort',
+    roles: ['parent'],
+    keywords: 'assistant classic front end switch home warm timer split',
   },
 
   // ---- Settings: the family
