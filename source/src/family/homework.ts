@@ -18,7 +18,7 @@ import type { SchoolPack } from './school/types'
 import { DEFAULT_HOMEWORK_MIN, homeworkDone, minutesOf, openHomework } from './homeworkCore'
 import type { FamilyState, Hm, MemberId, TaskEvent, Ymd } from './types'
 
-export { DEFAULT_HOMEWORK_MIN, homeworkDone, homeworkSessionSteps, openHomework } from './homeworkCore'
+export { minutesOf as minutesFor, DEFAULT_HOMEWORK_MIN, homeworkDone, homeworkSessionSteps, openHomework } from './homeworkCore'
 
 /** When homework can realistically happen: after school on a school day (or any weekday out of term), and a
  * daytime window at weekends. Used only to judge how much room a day has, never to schedule a time. */

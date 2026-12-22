@@ -79,7 +79,7 @@ function Shell({ newPerson }: { newPerson: boolean }) {
   const view = viewFor(settings, me)
   const tabs = tabsFor(roleOf(me), view)
   const current = activeTab(tabs, pathname)
-  const moreDot = hubHasNews({ f, me, now, news })
+  const moreDot = hubHasNews({ f, me, now, news, view })
   const showAdd = !hideTabs && !NO_ADD.some((p) => isUnder(pathname, p))
   return (
     <>

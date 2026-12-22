@@ -6,8 +6,11 @@ import { finishCheckin } from '@/family/checkin/actions'
 import { checkinOf, MOODS } from '@/family/checkin/checkin'
 import { habitsForPart } from '@/family/checkin/habits'
 import { eveningReview } from '@/family/checkin/review'
-import { addDays, dayName, fromMin, hmOf, shortDay, toMin, ymdOf } from '@/family/dates'
-import { bandsFor, openSpace, rowId, spaceName } from '@/family/home/look'
+import { addDays, dayName, hmOf, shortDay, ymdOf } from '@/family/dates'
+import { bandsFor, openSpace, rowId, spaceName, whenIn } from '@/family/home/look'
+import { shareBest } from '@/family/home/catchup'
+import { planWeekFor } from '@/family/weekPlan'
+import { Icon } from '@/ui/icons'
 import { canSplit } from '@/family/home/split'
 import { IDEA_SEEDS, rankIdeas, voters } from '@/family/ideas'
 import { answerStep } from '@/family/planner/actions'
@@ -48,6 +51,7 @@ export function EveningLook() {
   const was = checkinOf(f, me.id, today, 'evening')
   const [mood, setMood] = useState(was?.mood)
   const [note, setNote] = useState(was?.note ?? '')
+  const [share, setShare] = useState(false)
   const review = useMemo(() => eveningReview(ctx, me.id, today, now), [ctx, me.id, today, now])
   const habits = habitsForPart(f, me.id, 'evening', today).shown.filter((h) => !h.done).length
 
@@ -95,19 +99,20 @@ export function EveningLook() {
   })
   const [pick, setPick] = useState<string>()
   const [own, setOwn] = useState('')
-  const end = space ? fromMin(Math.min(toMin(space.slot.end), toMin(space.slot.start) + 120)) : undefined
   const goodNight = () => {
     if (space && pick) {
-      const when = { date: space.slot.date, start: space.slot.start, end: end! }
       const idea = f.ideas[pick]
+      const called = pick === 'own' ? own : (ideas.find((x) => x.id === pick)?.title ?? '')
+      const when = { date: space.slot.date, ...(pick === 'free' ? { start: space.slot.start, end: space.slot.end } : whenIn(space.slot, { title: called, kind: idea?.kind }, 120)) }
       if (idea) act(A.planIdea(me.id, idea, when))
       else {
         const title = pick === 'free' ? 'Kept free' : pick === 'own' ? own.trim() : ideas.find((x) => x.id === pick)?.title
         const everyone = pick !== 'free' && space.shared
-        if (title) act(A.saveCal(me.id, { title, ...when, ...(pick === 'free' ? { end: space.slot.end } : {}), allDay: false, members: everyone ? [] : [me.id], everyone: everyone || undefined, category: 'social', busy: true }))
+        if (title) act(A.saveCal(me.id, { title, ...when, allDay: false, members: everyone ? [] : [me.id], everyone: everyone || undefined, category: 'social', busy: true }))
       }
     }
     act(finishCheckin(me.id, me.id, today, 'evening', { mood, why: was?.why, note: note.trim() || undefined }))
+    if (share) act(shareBest(f, me.id, planWeekFor(f, today), note))
     toast('Good night.')
     nav('/home', { replace: true })
   }
@@ -136,6 +141,14 @@ export function EveningLook() {
             <span>Best bit of the day?</span>
             <input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Only if you’d like to" />
           </label>
+          {note.trim() && (
+            <button type="button" className={`hh-share${share ? ' on' : ''}`} aria-pressed={share} onClick={() => setShare(!share)}>
+              <span className="hh-dot" aria-hidden="true">
+                {share && <Icon name="check" size={16} />}
+              </span>
+              Share it at the family catch-up
+            </button>
+          )}
           <div className="hh-field hh-mood">
             <span>How was it?</span>
             <Chips label="How was today?" value={mood ? String(mood) : undefined} options={MOODS.map((m) => ({ id: String(m.value), label: m.label }))} onChange={(v) => setMood(v ? Number(v) : undefined)} />

@@ -38,10 +38,13 @@ const VAPID_SUBJECT = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:admin@example.com
 webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY)
 
 import {
+  canWaitForTimer,
+  focusingNow,
   latestPauses,
   localParts,
   planMember,
   REPEAT_MEMORY_MS,
+  TIMER_LOOKBACK_MS,
   validTz,
   type NotifyPrefs,
   type Outcome,
@@ -124,6 +127,10 @@ Deno.serve(async () => {
     // Pauses ("I'm overwhelmed"), today's counts, and what was recently sent (for the child no-repeat rule).
     const evRes = await rest(`events?select=ts,body&family_key=eq.${enc(family)}&type=eq.calm-pause&order=ts.desc&limit=200`)
     const pauses = latestPauses(evRes.ok ? ((await evRes.json()) as { ts: number; body: { memberId?: string; until?: number } }[]) : [])
+    // Countdowns running now. Only looked up when something due could wait for one.
+    const mayWait = rows.some((r) => canWaitForTimer(r.tag) && Date.parse(r.fire_at) <= now)
+    const timerRes = mayWait ? await rest(`events?select=ts,body&family_key=eq.${enc(family)}&type=eq.timer&ts=gte.${now - TIMER_LOOKBACK_MS}&order=ts.desc&limit=500`) : undefined
+    const focusing = focusingNow(timerRes?.ok ? ((await timerRes.json()) as Parameters<typeof focusingNow>[0]) : [], now)
     const countsRes = await rest(`notification_counts?select=member_id,day,sent,summary_done&family_key=eq.${enc(family)}&day=gte.${enc(new Date(now - 3 * 86_400_000).toISOString().slice(0, 10))}`)
     const counts = (countsRes.ok ? ((await countsRes.json()) as CountRow[]) : []).reduce((m, c) => m.set(`${c.member_id}|${c.day}`, c), new Map<string, CountRow>())
     const recentRes = await rest(`scheduled_notifications?select=tag,member_id,skipped,delivered_to&family_key=eq.${enc(family)}&sent_at=gte.${enc(new Date(now - REPEAT_MEMORY_MS).toISOString())}`)
@@ -151,6 +158,7 @@ Deno.serve(async () => {
         sentToday: count?.sent ?? 0,
         summaryDone: count?.summary_done ?? false,
         paused: until !== undefined && until > now,
+        focusing: focusing.has(person),
         repeatOk: subs.some((d) => d.repeat_kids === true), // a parent's switch, saved on every device of the family
         toldTags: told,
       })

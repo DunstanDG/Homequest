@@ -1,9 +1,11 @@
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import * as A from '@/family/actions'
 import { useCalm } from '@/app/calm'
 import { useApp, useFamily, useMe, useNow } from '@/app/context'
 import { addDays, hmOf, ymdOf } from '@/family/dates'
 import { phaseOf } from '@/family/home/look'
+import { bitOfTimer } from '@/family/home/bits'
+import { tickActivity } from '@/family/projectActions'
 import { planOf } from '@/family/home/split'
 import { elapsedMs, elapsedSec, fmtClock, remainingSec, totalSec } from '@/family/timers'
 import type { TimerState } from '@/family/types'
@@ -29,6 +31,7 @@ function useTimerFacts(t: TimerState | undefined, now: number) {
 export function HomeTimer() {
   const { id } = useParams()
   const nav = useNavigate()
+  const [q] = useSearchParams()
   const { act, toast, sync } = useApp()
   const f = useFamily()
   const me = useMe()!
@@ -40,20 +43,24 @@ export function HomeTimer() {
   useWakeLock(t?.status === 'running')
 
   if (!t || t.status === 'done' || t.status === 'cancelled') return <Navigate to="/home" replace />
-  if (t.purpose !== 'focus') return <Navigate to={`/timer/${t.id}`} replace />
+  if (t.purpose !== 'focus' && t.purpose !== 'other') return <Navigate to={`/timer/${t.id}`} replace />
 
   const task = t.taskId ? f.tasks[t.taskId] : undefined
   const plan = task && planOf(f, task)
   const oneOff = !!task && !task.recur
+  // A bit of homework, or a break between bits: both go back to the homework's bits afterwards.
+  const bit = bitOfTimer(f, t.taskId)
+  const then = bit?.homeworkId ?? q.get('then') ?? undefined
+  const after = then ? `/home/bits/${encodeURIComponent(then)}?just=1` : '/home'
   const running = t.status === 'running'
 
   const finish = () => {
     const evs = A.finishTimer(me.id, f, t.id, elapsedMs(t, Date.now()), {}, Date.now())
-    act(evs)
+    act(bit ? [...evs, ...tickActivity(me.id, f, bit.a, true)] : evs)
     const done = evs.find((e) => e.type === 'task-done')
-    toast(done && done.type === 'task-done' ? doneToastText(calm.celebrate, done.coins ?? 0, !!done.needsCheck) : 'Timer finished.')
+    toast(done && done.type === 'task-done' ? doneToastText(calm.celebrate, done.coins ?? 0, !!done.needsCheck) : bit ? 'One more bit done.' : then ? 'Break over.' : 'Timer finished.')
     if (t.taskId) void cancelTaskReminder(sync, t.taskId)
-    nav('/home', { replace: true })
+    nav(after, { replace: true })
   }
   const longer = () => act(A.extendTimer(me.id, t.id, 300))
   const notToday = () => {
@@ -66,7 +73,7 @@ export function HomeTimer() {
 
   return (
     <Page dark={phaseOf(now) === 'evening'} className="hh-timer">
-      <BackBar title={plan ? plan.title : 'Doing it now'} right={plan ? `${plan.done} of ${plan.total} done` : undefined} onBack={() => nav('/home')} />
+      <BackBar title={plan ? plan.title : bit ? (f.projects[bit.a.projectId]?.title ?? 'Homework') : then ? 'A breather' : 'Doing it now'} right={plan ? `${plan.done} of ${plan.total} done` : undefined} onBack={() => nav('/home')} />
       <h1>{t.label}</h1>
       <Sunset gone={gone} />
       <div className="hh-clock">
@@ -78,7 +85,7 @@ export function HomeTimer() {
       {over ? (
         <section className="hh-stack" aria-label="How did it go?">
           <h2>How did it go?</h2>
-          <Pick on={false} title="All done" sub={task ? 'Tick it off' : 'Finish the timer'} onClick={finish} />
+          <Pick on={false} title="All done" sub={bit ? 'Tick this bit off' : task ? 'Tick it off' : 'Finish the timer'} onClick={finish} />
           <Pick on={false} title="A bit longer" sub="5 more minutes" onClick={longer} />
           <Pick on={false} title="Not today" sub={oneOff ? 'Put it on tomorrow instead' : 'Stop here'} onClick={notToday} />
         </section>

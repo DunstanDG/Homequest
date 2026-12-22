@@ -14,7 +14,8 @@ import { hopSummary } from '@/family/travel/travel'
 import { Avatar } from '@/ui/fam'
 import { Icon } from '@/ui/icons'
 import { MiniTimer } from '@/ui/timers'
-import { BandRows, Landscape, Page, Ribbon } from './parts'
+import { useCatchUpDue } from './CatchUp'
+import { BandRows, GoCard, Landscape, Page, Ribbon } from './parts'
 import { RunningBar } from './Timer'
 import { useTasks } from './useTasks'
 
@@ -46,12 +47,13 @@ export function Home() {
   // The day's three come first; when they're done (or none were picked) it's whatever is next on the list.
   const queue = [...picked.filter((r) => isOpen(rowId(r))), ...open.filter((r) => !keys.includes(rowId(r)))]
   const timers = activeTimers(f).filter((t) => t.purpose !== 'focus' || t.memberId === me.id)
-  const mine = timers.filter((t) => t.purpose === 'focus')
+  const mine = timers.filter((t) => (t.purpose === 'focus' || t.purpose === 'other') && t.memberId === me.id)
   const busy = new Set(mine.map((t) => t.taskId))
   const next = queue.find((r) => !skipped.has(rowId(r)) && !busy.has(r.task.taskId))
   const plan = next && planOf(f, next.task)
   const later = bands.filter((b) => b.start > hmOf(now)).slice(0, 4)
 
+  const catchUp = useCatchUpDue()
   const checks = Object.values(f.done).filter((d) => d.status === 'pending').length + Object.values(f.redeems).filter((r) => r.status === 'pending').length
   const asks = openNudges(f, me.id, today, now).length
 
@@ -75,13 +77,13 @@ export function Home() {
         <RunningBar key={t.id} timer={t} />
       ))}
       {timers
-        .filter((t) => t.purpose !== 'focus')
+        .filter((t) => !mine.includes(t))
         .map((t) => (
           <MiniTimer key={t.id} timer={t} />
         ))}
 
       {journey && (
-        <Link to="/travel" className={`hh-card hh-go${journey.status === 'disrupted' ? ' changed' : ''}`}>
+        <Link to="/home/journey" className={`hh-card hh-go${journey.status === 'disrupted' ? ' changed' : ''}`}>
           <Icon name="clock" size={24} />
           <span className="grow">
             <strong>Leave at {journey.leaveBy}</strong>
@@ -100,6 +102,8 @@ export function Home() {
           </button>
         </section>
       )}
+
+      {catchUp && <GoCard to="/home/catchup" title="It’s time for the family catch-up" sub="About 20 minutes, all together." />}
 
       {next && look !== 'evening' && (
         <section className="hh-card" aria-label="Next">

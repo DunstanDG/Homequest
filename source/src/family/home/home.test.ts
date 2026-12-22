@@ -26,23 +26,26 @@ const fam = (...evs: AppEvent[][]) => projectFamily([...people, ...evs.flat()])
 const band = (start: string, end: string, kind: Band['kind'], title = 'Work'): Band => ({ key: start, start: start as Band['start'], end: end as Band['end'], kind, title })
 
 describe('which front end', () => {
-  it('is classic until a parent switches, and always classic for children', () => {
+  it('is classic until this phone switches, for parents and children alike', () => {
     expect(viewFor({}, { role: 'parent' })).toBe('classic')
     expect(viewFor({ view: 'assistant' }, { role: 'parent' })).toBe('assistant')
-    expect(viewFor({ view: 'assistant' }, { role: 'child' })).toBe('classic')
+    expect(viewFor({ view: 'assistant' }, { role: 'child' })).toBe('assistant')
+    expect(viewFor({}, { role: 'child' })).toBe('classic')
     expect(viewFor({ view: 'assistant' }, undefined)).toBe('classic')
     expect(demoView('?demo=1&view=assistant')).toEqual({ view: 'assistant' })
     expect(demoView('?demo=1')).toEqual({})
   })
-  it('only swaps the Today tab', () => {
+  it('has its own five tabs, and leaves classic alone', () => {
     const classic = tabsFor('parent')
     const next = tabsFor('parent', 'assistant')
-    expect(next.map((t) => t.label)).toEqual(classic.map((t) => t.label))
-    expect(next.slice(1)).toEqual(classic.slice(1))
+    expect(classic.map((t) => t.label)).toEqual(['Today', 'Calendar', 'Plan', 'Care', 'More'])
+    expect(next.map((t) => t.label)).toEqual(['Today', 'Ahead', 'Family', 'Care', 'More'])
+    expect(tabsFor('child', 'assistant').map((t) => t.label)).toEqual(['Today', 'Homework', 'Play', 'Family', 'More'])
+    expect(activeTab(next, '/home/month')).toBe('/home/ahead')
+    expect(activeTab(next, '/home/child/maya')).toBe('/home/family')
     expect(activeTab(next, '/home')).toBe('/home')
     expect(activeTab(next, '/today')).toBe('/home')
     expect(activeTab(classic, '/today')).toBe('/')
-    expect(tabsFor('child', 'assistant')).toEqual(tabsFor('child'))
     expect(FULLSCREEN.some((p) => isUnder('/home', p))).toBe(false)
     expect(FULLSCREEN.some((p) => isUnder('/home/timer/x', p))).toBe(true)
   })

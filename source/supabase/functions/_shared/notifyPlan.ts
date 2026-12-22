@@ -11,6 +11,8 @@
 //   * "I'm overwhelmed" (calm-pause): non-urgent items wait until it ends, then are let go if STALE_MS old;
 //   * an optional morning summary: one message with today's items at the person's chosen time; until then the
 //     non-urgent items wait, and the ones it covered are not sent again;
+//   * while a countdown is running (a focus timer with time left), task, check-in and homework reminders wait for it to
+//     finish; calendar and leave-by alerts still come through;
 //   * a child is never reminded twice about the same thing unless a parent switched repeats on.
 
 export const BUNDLE_WINDOW_MIN = 10
@@ -66,6 +68,8 @@ export interface PlanInput {
   /** Whether today's morning summary has already been dealt with. */
   summaryDone: boolean
   paused: boolean
+  /** This person has a focus timer counting down right now. */
+  focusing?: boolean
   /** A parent switched "repeat reminders for children" on. */
   repeatOk: boolean
   /** Tags this person was already told about recently (for the child no-repeat rule). */
@@ -83,6 +87,9 @@ export interface PlanOutput {
 
 /** Urgent safety kinds, by tag prefix: `med:` (next safe dose), `feed:` (feed due) and `sleep:` (baby still asleep). */
 export const isUrgentTag = (tag: string): boolean => /^(med|feed|sleep):/.test(tag)
+
+/** Reminders that can wait for a running countdown: tasks, check-ins and homework. Anything else goes out as usual. */
+export const canWaitForTimer = (tag: string): boolean => /^(task|checkin|hw):/.test(tag)
 
 export const capFor = (p: NotifyPrefs): number => (typeof p.cap === 'number' && p.cap > 0 ? Math.floor(p.cap) : p.child ? DEFAULT_CAP_CHILD : DEFAULT_CAP_ADULT)
 
@@ -161,6 +168,9 @@ export function planMember(input: PlanInput): PlanOutput {
     }
   }
 
+  // A countdown is running: a nudge about another job can wait a few minutes. Things at a set time can't.
+  if (input.focusing) rest = rest.filter((i) => !canWaitForTimer(i.tag))
+
   // 5. Bundle what is due now (and what is due in the next few minutes) into one message, within the daily cap.
   if (!rest.some((i) => i.fireAt <= now)) return out
   if (input.sentToday + out.spent >= capFor(prefs)) return out
@@ -189,5 +199,42 @@ export function latestPauses(rows: { ts: number; body?: { memberId?: string; unt
       out.set(m, r.body.until)
     }
   }
+  return out
+}
+
+/** Look back this far for timers: longer than any sensible countdown. */
+export const TIMER_LOOKBACK_MS = 4 * 3_600_000
+
+interface TimerBody {
+  timerId?: string
+  action?: string
+  memberId?: string
+  plannedSec?: number
+  purpose?: string
+  sec?: number
+}
+
+/** Who has a focus countdown running with time still left, from the log's `timer` events. Paused, finished, count-up
+ * and overrun timers don't count, so a timer someone forgot can't keep their reminders back. */
+export function focusingNow(rows: { ts: number; body?: TimerBody | null }[], now: number): Set<string> {
+  const by = new Map<string, { member?: string; total: number; ran: number; since?: number; over: boolean }>()
+  for (const { ts, body: b } of [...rows].sort((x, y) => x.ts - y.ts)) {
+    if (!b?.timerId) continue
+    if (b.action === 'start') {
+      if (b.memberId && (b.purpose ?? 'focus') === 'focus' && (b.plannedSec ?? 0) > 0) by.set(b.timerId, { member: b.memberId, total: b.plannedSec! * 1000, ran: 0, since: ts, over: false })
+      continue
+    }
+    const t = by.get(b.timerId)
+    if (!t || t.over) continue
+    if (b.action === 'extend') t.total += (b.sec ?? 0) * 1000
+    else if (b.action === 'resume') t.since ??= ts
+    else {
+      if (t.since !== undefined) t.ran += Math.max(0, ts - t.since)
+      t.since = undefined
+      if (b.action === 'stop') t.over = true
+    }
+  }
+  const out = new Set<string>()
+  for (const t of by.values()) if (t.member && !t.over && t.since !== undefined && t.ran + (now - t.since) < t.total) out.add(t.member)
   return out
 }

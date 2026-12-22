@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { breakdownAvailable, requestBreakdown } from '@/app/breakdown'
 import { useApp, useFamily, useMe, useNow } from '@/app/context'
 import { fmtDuration, friendlyDay, shortDay, ymdOf } from '@/family/dates'
 import { phaseOf } from '@/family/home/look'
-import { BIG_STEP_MIN, canSplit, splitTask, stepDays, type Pace } from '@/family/home/split'
+import { BIG_STEP_MIN, canSplit, splitTask, unsplit, stepDays, type Pace } from '@/family/home/split'
 import { cancelTaskReminder } from '@/screens/family/shared'
 import { uid } from '@/engine/rng'
 import { Icon } from '@/ui/icons'
@@ -22,7 +22,7 @@ interface Step {
 export function SplitScreen() {
   const { taskId } = useParams()
   const nav = useNavigate()
-  const { act, toast, sync, demo } = useApp()
+  const { act, toast, sync, demo, repo } = useApp()
   const f = useFamily()
   const me = useMe()!
   const now = useNow(60_000)
@@ -39,6 +39,7 @@ export function SplitScreen() {
   const ai = breakdownAvailable(sync, demo)
   const total = steps.reduce((s, x) => s + x.minutes, 0)
 
+  if (t?.kind === 'homework') return <Navigate to={`/home/bits/${encodeURIComponent(t.taskId)}`} replace />
   if (!t || !canSplit(t))
     return (
       <Page dark={night} className="hh-look">
@@ -75,7 +76,7 @@ export function SplitScreen() {
     if (!evs.length) return
     act(evs)
     void cancelTaskReminder(sync, t.taskId)
-    toast('Split. You’ll only see each step on its day.')
+    toast('Split. You’ll only see each step on its day.', { undo: () => act(unsplit(me.id, repo.family(), t, evs)) })
     nav('/home', { replace: true })
   }
 

@@ -34,17 +34,34 @@ export interface TabDef {
 }
 
 const TODAY: TabDef = { to: '/', label: 'Today', icon: 'home', also: ['/today'] }
-/** The new look's Today (src/screens/home). Everything else in the tab bar stays where it was. */
-const HOME: TabDef = { to: '/home', label: 'Today', icon: 'home', also: ['/', '/today'] }
 const CALENDAR: TabDef = { to: '/calendar', label: 'Calendar', icon: 'calendar' }
 const MORE: TabDef = { to: '/more', label: 'More', icon: 'grid' }
+
+/** The new look's tabs (src/screens/home): today, what's ahead, the family, and what they need every day (care for
+ * parents, homework and play for children). The classic screens they replace are found from them, or in More. */
+const HOME: TabDef = { to: '/home', label: 'Today', icon: 'home', also: ['/', '/today', '/home/journey', '/home/alerts'] }
+const NEW_PARENT: TabDef[] = [
+  HOME,
+  { to: '/home/ahead', label: 'Ahead', icon: 'calendar', also: ['/home/month', '/home/make', '/calendar', '/plan', '/project', '/run', '/house'] },
+  { to: '/home/family', label: 'Family', icon: 'users', also: ['/home/child', '/home/catchup', '/week'] },
+  { to: '/care', label: 'Care', icon: 'hand', also: ['/baby', '/vault'] },
+  MORE,
+]
+const NEW_CHILD: TabDef[] = [
+  HOME,
+  { to: '/home/homework', label: 'Homework', icon: 'book', also: ['/school', '/home/bits'] },
+  { to: '/home/play', label: 'Play', icon: 'bolt', also: ['/learn', '/skills', '/rewards', '/spelling', '/play', '/shop', '/home/shop'] },
+  { to: '/home/family', label: 'Family', icon: 'users', also: ['/calendar'] },
+  MORE,
+]
 
 /** Parents run the house: the week, the lists and care up front; the children's side (learning, school, approvals,
  * the shop) and settings are one tap away in More. Children get their own day, homework, games and coins up front;
  * the dog, the plants, the calendar and family lists are in More. */
 export function tabsFor(role: Role, view: ViewId = 'classic'): TabDef[] {
+  if (view === 'assistant') return role === 'parent' ? NEW_PARENT : NEW_CHILD
   if (role === 'parent')
-    return [view === 'assistant' ? HOME : TODAY, CALENDAR, { to: '/plan', label: 'Plan', icon: 'checklist', also: ['/project', '/run', '/house'] }, { to: '/care', label: 'Care', icon: 'hand', also: ['/baby', '/vault'] }, MORE]
+    return [TODAY, CALENDAR, { to: '/plan', label: 'Plan', icon: 'checklist', also: ['/project', '/run', '/house'] }, { to: '/care', label: 'Care', icon: 'hand', also: ['/baby', '/vault'] }, MORE]
   return [
     TODAY,
     { to: '/school', label: 'Homework', icon: 'school' },
@@ -59,15 +76,17 @@ export const isUnder = (pathname: string, p: string) => (p === '/' ? pathname ==
 
 /** The tab to highlight. Anything that isn't one of this role's tabs was reached from More, so More lights up. */
 export function activeTab(tabs: readonly TabDef[], pathname: string): string {
-  const hit = tabs.find((t) => [t.to, ...(t.also ?? [])].some((p) => isUnder(pathname, p)))
-  return hit?.to ?? MORE.to
+  // The most specific path wins, so /home/family belongs to Family rather than to /home.
+  let best: { to: string; len: number } | undefined
+  for (const t of tabs) for (const p of [t.to, ...(t.also ?? [])]) if (isUnder(pathname, p) && p.length > (best?.len ?? 0)) best = { to: t.to, len: p.length }
+  return best?.to ?? MORE.to
 }
 
 /** Screens that take the whole display (games, timers, the parent area). */
-export const FULLSCREEN = ['/play', '/parent', '/dev', '/timer', '/spelling/play', '/run', '/vault', '/week', '/summit', '/round-table', '/welcome', '/house/run', '/house/start', '/checkin', '/home/morning', '/home/evening', '/home/split', '/home/timer']
+export const FULLSCREEN = ['/play', '/parent', '/dev', '/timer', '/spelling/play', '/run', '/vault', '/week', '/summit', '/round-table', '/welcome', '/house/run', '/house/start', '/checkin', '/home/morning', '/home/evening', '/home/split', '/home/timer', '/home/make', '/home/catchup', '/home/bits', '/home/shop', '/home/journey', '/home/alerts']
 
 /** Screens with their own big add buttons (Care) or nothing to add (Learn, More). */
-export const NO_ADD = ['/house', '/care', '/project', '/learn', '/skills', '/rewards', '/news', '/spelling', '/baby', '/school', '/shop', '/more', '/settings', '/travel', '/assistant']
+export const NO_ADD = ['/home/homework', '/home/play', '/home/child', '/house', '/care', '/project', '/learn', '/skills', '/rewards', '/news', '/spelling', '/baby', '/school', '/shop', '/more', '/settings', '/travel', '/assistant']
 
 // ------------------------------------------------------------------ the feature list (More, Settings, search)
 
@@ -77,6 +96,8 @@ export interface FeatureCtx {
   now: number
   /** StudyQuest updates not yet seen (needs the learner state, so the screen works it out). */
   news: number
+  /** Which front end this phone shows: the new look has different tabs, so More has to list what they don't. */
+  view?: ViewId
 }
 
 /** Where a group is listed: the More hub, the Settings screen, or only in search (it's on a tab, or inside another
@@ -100,7 +121,7 @@ export const GROUPS: Record<GroupId, { title: string; sub?: string; hub: Hub }> 
 
 /** Which groups each role sees, in order (each screen shows the ones for its hub). */
 export const GROUP_ORDER: Record<Role, GroupId[]> = {
-  parent: ['kids', 'week', 'help', 'comfort', 'family', 'phones', 'start', 'elsewhere'],
+  parent: ['kids', 'week', 'home', 'help', 'comfort', 'family', 'phones', 'start', 'elsewhere'],
   child: ['week', 'home', 'care', 'help', 'comfort', 'start', 'elsewhere'],
 }
 
@@ -114,6 +135,8 @@ export interface Feature {
   /** Its group, or a group per role (the shopping list is on parents' Plan tab, but in children's More). */
   group: GroupId | Partial<Record<Role, GroupId>>
   roles: Role[]
+  /** Its group in the new look, where that differs (its classic tab isn't there). */
+  newLook?: Partial<Record<Role, GroupId>>
   /** For search results in "elsewhere": where it is (e.g. "Plan tab"). */
   where?: string
   /** Extra words search should match. */
@@ -154,7 +177,7 @@ export const FEATURES: Feature[] = [
   { id: 'shop', emoji: '🛍️', label: 'Coin shop and family goals', desc: 'Treats to spend coins on, and goals everyone chips in to', to: '/shop', group: 'kids', roles: ['parent'], keywords: 'rewards treats' },
 
   // ---- the week
-  { id: 'calendar', emoji: '📅', label: 'Calendar', desc: 'Everyone’s week, school and clubs, and who is busy', to: '/calendar', group: { parent: 'elsewhere', child: 'week' }, roles: BOTH, where: 'Calendar tab', keywords: 'events diary' },
+  { id: 'calendar', emoji: '📅', label: 'Calendar', desc: 'Everyone’s week, school and clubs, and who is busy', to: '/calendar', group: { parent: 'elsewhere', child: 'week' }, roles: BOTH, newLook: { parent: 'week' }, where: 'Calendar tab', keywords: 'events diary' },
   {
     id: 'week',
     emoji: '🧭',
@@ -215,6 +238,7 @@ export const FEATURES: Feature[] = [
     badge: (x) => toBuy(x.f),
   },
   { id: 'plan', emoji: '🗒️', label: 'Routines, meals and projects', desc: 'Morning and bedtime routines, clean-ups, the week’s meals and big goals', to: '/plan', group: 'home', roles: ['child'], keywords: 'plan sessions brain dump' },
+  { id: 'plan-p', emoji: '🗒️', label: 'Lists, meals, routines and projects', desc: 'Everything on the classic Plan tab', to: '/plan', group: 'elsewhere', roles: ['parent'], newLook: { parent: 'home' }, where: 'Plan tab', keywords: 'plan sessions brain dump shopping', show: (x) => x.view === 'assistant' },
   { id: 'routines', emoji: '🌅', label: 'Routines', desc: 'Morning, bedtime and before-you-leave, step by step', to: '/plan?t=routines', group: 'elsewhere', roles: BOTH, where: 'Plan › Routines', keywords: 'sessions checklists morning bedtime leave' },
   { id: 'cleanups', emoji: '🧹', label: 'Clean-ups', desc: 'House clean or garden day: everyone gets a room and ticks jobs', to: '/plan?t=routines&k=cleanups', group: 'elsewhere', roles: BOTH, where: 'Plan › Routines', keywords: 'family clean-up tidy garden house' },
   { id: 'rooms', emoji: '🚪', label: 'Rooms and jobs', desc: 'The rooms in the house and the jobs in each', to: '/house/rooms', group: 'elsewhere', roles: ['parent'], where: 'Plan › Routines › Clean-ups', keywords: 'chores cleaning' },
@@ -273,8 +297,8 @@ export const FEATURES: Feature[] = [
   { id: 'vault', emoji: '🗂️', label: 'Vault', desc: 'Health numbers, microchip, passport dates. Hidden until tapped', to: '/vault', group: 'elsewhere', roles: ['parent'], where: 'Care tab', keywords: 'nhs passport documents' },
 
   // ---- the children's own things (on their tabs)
-  { id: 'homework', emoji: '📚', label: 'Homework and school', desc: 'What’s due, your timetable and what to pack', to: '/school', group: 'elsewhere', roles: ['child'], where: 'Homework tab' },
-  { id: 'learn-c', emoji: '⚡', label: 'StudyQuest', desc: 'Games in every subject. Points turn into coins', to: '/learn', group: 'elsewhere', roles: ['child'], where: 'Learn tab', keywords: 'learning games' },
+  { id: 'homework', emoji: '📚', label: 'Homework and school', desc: 'What’s due, your timetable and what to pack', to: '/school', group: 'elsewhere', roles: ['child'], newLook: { child: 'week' }, where: 'Homework tab' },
+  { id: 'learn-c', emoji: '⚡', label: 'StudyQuest', desc: 'Games in every subject. Points turn into coins', to: '/learn', group: 'elsewhere', roles: ['child'], newLook: { child: 'week' }, where: 'Learn tab', keywords: 'learning games' },
   { id: 'skills', emoji: '🗺️', label: 'Skill map', desc: 'Every topic and how well you know it', to: '/skills', group: 'elsewhere', roles: ['child'], where: 'Learn tab' },
   { id: 'shop-c', emoji: '🛍️', label: 'Coin shop and family goals', desc: 'Spend coins on treats, or chip in to a family goal', to: '/shop', group: 'elsewhere', roles: ['child'], where: 'Shop tab', keywords: 'rewards treats' },
   { id: 'progress', emoji: '📈', label: 'Learning progress', desc: 'Topics, writing, reports and XP goals per child', to: '/parent?tab=progress', group: 'elsewhere', roles: ['parent'], where: 'Parent area' },
@@ -297,11 +321,11 @@ export const FEATURES: Feature[] = [
   {
     id: 'view',
     emoji: '🌅',
-    label: 'New look for Today',
-    desc: 'Try the calmer Today with a morning and an evening look, or go back to classic',
+    label: 'New look',
+    desc: 'Try the calmer screens with a morning and an evening look, or go back to classic',
     to: '/settings/view',
     group: 'comfort',
-    roles: ['parent'],
+    roles: BOTH,
     keywords: 'assistant classic front end switch home warm timer split',
   },
 
@@ -324,7 +348,7 @@ export const FEATURES: Feature[] = [
   { id: 'parent', emoji: '🔒', label: 'Parent area', desc: 'All of the family’s settings in one place, behind the PIN', to: '/parent', group: 'start', roles: ['parent'], keywords: 'pin data' },
 ]
 
-export const groupOf = (it: Feature, role: Role): GroupId | undefined => (typeof it.group === 'string' ? it.group : it.group[role])
+export const groupOf = (it: Feature, role: Role, view?: ViewId): GroupId | undefined => (view === 'assistant' && it.newLook?.[role]) || (typeof it.group === 'string' ? it.group : it.group[role])
 
 type Shown = Feature & { count: number }
 
@@ -335,7 +359,7 @@ function grouped(x: FeatureCtx, hub: Hub): { group: GroupId; items: Shown[] }[] 
     .filter((group) => GROUPS[group].hub === hub)
     .map((group) => ({
       group,
-      items: FEATURES.filter((it) => it.roles.includes(role) && groupOf(it, role) === group && (!it.show || it.show(x))).map((it) => ({ ...it, count: it.badge?.(x) ?? 0 })),
+      items: FEATURES.filter((it) => it.roles.includes(role) && groupOf(it, role, x.view) === group && (!it.show || it.show(x))).map((it) => ({ ...it, count: it.badge?.(x) ?? 0 })),
     }))
     .filter((g) => g.items.length > 0)
 }
@@ -372,7 +396,7 @@ export function searchFeatures(x: FeatureCtx, query: string): SearchHit[] {
   const q = words.join(' ')
   const hits: { hit: SearchHit; rank: number; i: number }[] = []
   FEATURES.forEach((it, i) => {
-    const group = groupOf(it, role)
+    const group = groupOf(it, role, x.view)
     if (!group || !it.roles.includes(role) || (it.show && !it.show(x))) return
     const label = norm(it.label)
     const all = `${label} ${norm(it.desc)} ${norm(it.keywords ?? '')}`

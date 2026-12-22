@@ -4,6 +4,7 @@ import { useCalm } from '@/app/calm'
 import { useApp, useFamily, useMe } from '@/app/context'
 import type { TaskRow } from '@/family/calendar'
 import { addDays, ymdOf } from '@/family/dates'
+import { bitsOf } from '@/family/home/bits'
 import { freshStartEvents } from '@/family/freshStart'
 import { activeTimers } from '@/family/timers'
 import type { TaskEvent, Ymd } from '@/family/types'
@@ -30,6 +31,8 @@ export function useTasks() {
 
   /** Open the timer already going for this task, or start one. */
   const start = (row: TaskRow) => {
+    // Homework in bits is done a bit at a time.
+    if (row.task.kind === 'homework' && bitsOf(f, row.task.taskId).length) return nav(`/home/bits/${encodeURIComponent(row.task.taskId)}`)
     const going = activeTimers(f, { memberId: me.id }).find((t) => t.taskId === row.task.taskId)
     if (going) return nav(`/home/timer/${going.id}`)
     const { timerId, events } = A.startTimer(me.id, { memberId: me.id, label: row.task.title, plannedSec: (row.task.minutes ?? DEFAULT_MINUTES) * 60, taskId: row.task.taskId, taskDate: row.date, purpose: 'focus' })

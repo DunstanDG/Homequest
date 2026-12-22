@@ -202,7 +202,7 @@ function recent(asked: Record<string, string> | undefined, today: string): Recor
   return Object.fromEntries(Object.entries(asked ?? {}).filter(([, d]) => d >= from))
 }
 
-function bodyOf<T extends { type: string; id: string; ts: number; day: string; learnerId: string; v: number }>(e: T): Omit<T, 'type' | 'id' | 'ts' | 'day' | 'learnerId' | 'v'> {
+export function bodyOf<T extends { type: string; id: string; ts: number; day: string; learnerId: string; v: number }>(e: T): Omit<T, 'type' | 'id' | 'ts' | 'day' | 'learnerId' | 'v'> {
   const { type: _y, id: _i, ts: _t, day: _d, learnerId: _l, v: _v, ...rest } = e
   return rest
 }

@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useMe } from '@/app/context'
 import { toMin } from '@/family/dates'
 import type { Band, DayLine } from '@/family/home/look'
 import { dayName, dayOfMonth } from '@/family/dates'
@@ -9,19 +10,21 @@ import { Icon } from '@/ui/icons'
 /** A page of the new look: warm by day, plum by evening. The class on <html> colours what's outside it (the page
  * behind, the tab bar and the + button) and comes off when a classic screen opens. */
 export function Page({ dark, className = '', children }: { dark?: boolean; className?: string; children: ReactNode }) {
+  const kid = useMe()?.role === 'child'
   useEffect(() => {
     const el = document.documentElement
     el.classList.add('hh-on')
     el.classList.toggle('hh-dark', !!dark)
+    el.classList.toggle('hh-sunny', kid && !dark)
     const meta = document.querySelector('meta[name="theme-color"]')
     const before = meta?.getAttribute('content') ?? '#141a3a'
-    meta?.setAttribute('content', dark ? '#27142c' : '#fcede1')
+    meta?.setAttribute('content', dark ? '#27142c' : kid ? '#fff0cf' : '#fcede1')
     return () => {
-      el.classList.remove('hh-on', 'hh-dark')
+      el.classList.remove('hh-on', 'hh-dark', 'hh-sunny')
       meta?.setAttribute('content', before)
     }
-  }, [dark])
-  return <div className={`hh${dark ? ' hh-night' : ''} ${className}`}>{children}</div>
+  }, [dark, kid])
+  return <div className={`hh${dark ? ' hh-night' : kid ? ' hh-kid' : ''} ${className}`}>{children}</div>
 }
 
 const FROM = 6 * 60
@@ -29,7 +32,7 @@ const TO = 24 * 60
 const at = (m: number) => `${(100 * (Math.min(TO, Math.max(FROM, m)) - FROM)) / (TO - FROM)}%`
 
 /** The day as a strip: what's fixed, what's open, and where we are. The list or headline beside it says it in words. */
-export function Ribbon({ bands, now, slim }: { bands: readonly Band[]; now?: number; slim?: boolean }) {
+export function Ribbon({ bands, now, slim, extra }: { bands: readonly Band[]; now?: number; slim?: boolean; extra?: Band }) {
   const label = bands.length ? bands.map((b) => `${b.title} ${b.start} to ${b.end}`).join(', ') : 'Nothing at a set time'
   return (
     <div className={`hh-ribbon${slim ? ' slim' : ''}`}>
@@ -37,6 +40,7 @@ export function Ribbon({ bands, now, slim }: { bands: readonly Band[]; now?: num
         {bands.map((b) => (
           <i key={b.key} className={`hh-band ${b.kind}`} style={{ left: at(toMin(b.start)), width: `max(4px, calc(${at(toMin(b.end))} - ${at(toMin(b.start))} - 2px))` }} />
         ))}
+        {extra && <i className={`hh-band hh-extra ${extra.kind}`} style={{ left: at(toMin(extra.start)), width: `calc(${at(toMin(extra.end))} - ${at(toMin(extra.start))})` }} />}
         {now !== undefined && toMin(hmOf(now)) >= FROM && <i className="hh-now" style={{ left: at(toMin(hmOf(now))) }} />}
       </div>
       {!slim && (
@@ -104,6 +108,32 @@ export function Sunset({ gone }: { gone: number }) {
   )
 }
 
+/** The way between two halves of one screen. */
+export function Tabs({ label, items }: { label: string; items: readonly { to: string; label: string; on: boolean }[] }) {
+  return (
+    <nav className="hh-tabs" aria-label={label}>
+      {items.map((i) => (
+        <Link key={i.to} to={i.to} replace className={i.on ? 'on' : undefined} aria-current={i.on ? 'page' : undefined}>
+          {i.label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+/** A card that goes somewhere. */
+export function GoCard({ to, title, sub }: { to: string; title: string; sub?: string }) {
+  return (
+    <Link to={to} className="hh-card">
+      <span className="grow">
+        <strong>{title}</strong>
+        {sub && <small className="hh-block">{sub}</small>}
+      </span>
+      <Icon name="chevron" size={20} />
+    </Link>
+  )
+}
+
 /** "Step 2 of 4" as a bar with names, and a way out that keeps everything for later. */
 export function Steps({ names, at: i }: { names: readonly string[]; at: number }) {
   const nav = useNavigate()
@@ -130,7 +160,7 @@ export function BackBar({ title, right, onBack }: { title: ReactNode; right?: Re
         <Icon name="back" size={24} />
       </button>
       <span className="grow">{title}</span>
-      {right && <small>{right}</small>}
+      {typeof right === 'string' ? <small>{right}</small> : right}
     </header>
   )
 }

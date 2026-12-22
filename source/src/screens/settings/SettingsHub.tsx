@@ -4,6 +4,7 @@ import { useApp, useFamily, useLearner, useMe, useNow } from '@/app/context'
 import { settingsFor } from '@/app/nav'
 import { HubGroups, HubSearch } from '@/screens/More'
 import { unseenNewsCount } from '@/screens/News'
+import { viewFor } from '@/app/view'
 import { Icon } from '@/ui/icons'
 import '../../calm-nav.css'
 
@@ -16,7 +17,7 @@ export function SettingsHub() {
   const now = useNow(60_000)
   const { settings } = useApp()
   const news = unseenNewsCount(useLearner(), settings)
-  const x = { f, me, now, news }
+  const x = { f, me, now, news, view: viewFor(settings, me) }
   const [q, setQ] = useState('')
   return (
     <div className="screen more settings-hub">

@@ -6,6 +6,7 @@
 import type { AppEvent } from '@/engine/types'
 import * as A from '../actions'
 import { addDays, daysBetween } from '../dates'
+import { makeEvent } from '@/engine/make'
 import { saveDump } from '../planActions'
 import { planTaskId } from '../planThing'
 import * as PA from '../projectActions'
@@ -89,5 +90,34 @@ export function splitTask(actor: MemberId, f: FamilyState, t: TaskEvent, steps: 
   // It came from the brain dump: the plan carries it now, so it doesn't turn up there again as something to do.
   const dump = t.source?.startsWith('dump:') ? f.dump[t.source.slice(5)] : undefined
   if (dump && !dump.deleted) out.push(...saveDump(actor, dump, { status: 'done', taskId: undefined }, now + 501))
+  return out
+}
+
+/** Put a split back: the steps go, and the job returns as it was. `f` is the family as it is now. */
+export function unsplit(actor: MemberId, f: FamilyState, original: TaskEvent, split: readonly AppEvent[], at = Date.now()): AppEvent[] {
+  // The split's own events run up to half a second ahead: an undo tapped straight away still has to come after them.
+  const now = Math.max(at, ...split.map((e) => e.ts + 1))
+  const out: AppEvent[] = []
+  let n = 0
+  for (const e of split) {
+    if (e.type === 'task' && e.taskId !== original.taskId) {
+      const t = f.tasks[e.taskId]
+      if (t && !t.deleted) out.push(...A.deleteTask(actor, t, now + n++))
+    }
+    if (e.type === 'activity') {
+      const a = f.activities[e.activityId]
+      if (a && !a.deleted) out.push(...PA.deleteActivity(actor, f, a, now + n++))
+    }
+    if (e.type === 'project') {
+      const p = f.projects[e.projectId]
+      if (p && !p.deleted) out.push(...PA.deleteProject(actor, f, p, now + n++))
+    }
+    if (e.type === 'dump') {
+      const d = f.dump[e.itemId]
+      if (d) out.push(...saveDump(actor, d, { status: 'open', taskId: original.taskId }, now + n++))
+    }
+  }
+  const { type: _y, id: _i, ts: _t, day: _d, learnerId: _l, v: _v, ...body } = original
+  out.push(makeEvent(actor, { type: 'task', ...body, deleted: undefined }, now + n + 10))
   return out
 }
