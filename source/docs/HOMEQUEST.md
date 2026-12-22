@@ -204,7 +204,7 @@ overwhelming or triggering. 0.18 reworked the app around that. Each area has its
 | --- | --- | --- |
 | Today and tasks | One thing / Three / Everything focus modes (children default to one), progress that only counts up, no "late" or red, Fresh start, children only see their own brain-dump items, no clash warnings for children, First, then | `docs/calm/A-today.md` |
 | Rewards | A celebration on every tick (adjustable, calm with low stimulation), Look what you did, family goal bar, a bonus for getting started, forgiving StudyQuest streaks, Shop progress | `docs/calm/B-rewards.md` |
-| Comfort and accessibility | `/settings/calm`: text size, readable font, high contrast, low stimulation, no ticking countdowns; the 🌿 Calm button and sheet (breather, one thing today, pause reminders, ask for help); heads-up banners before leaving | `docs/calm/C-access.md` |
+| Comfort and accessibility | `/settings/calm`: text size, readable font, high contrast, low stimulation, no ticking countdowns (the 🌿 Calm button and sheet were removed in 0.24); heads-up banners before leaving | `docs/calm/C-access.md` |
 | Notifications | Bundled, a daily cap, an optional morning summary, children reminded once, held while someone has paused, kinder words (`supabase/schema_v7.sql`) | `docs/calm/D-notify.md` |
 | Planning | Plan a thing templates, Pick 3 for this week, Someday, projects lead with the next step | `docs/calm/E-plan.md` |
 | Navigation | One Weekly plan (`/week`) instead of the summit and round table, routines in one place, a short More with search, a Settings screen | `docs/calm/F-nav.md` |

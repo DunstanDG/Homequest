@@ -45,6 +45,17 @@ export const AREA_LABEL: Record<Area, { label: string; emoji: string }> = {
 export const RELEASES: ReleaseNote[] = [
   // ---------------------------------------------------------------- 22 December 2026 (0.23, a new look to try)
   {
+    id: '2026-12-22-new-look-everywhere',
+    date: '2026-12-22',
+    audience: 'all',
+    area: 'app',
+    emoji: '🎨',
+    title: 'The new look is on every screen',
+    short: 'New look everywhere',
+    body: 'Care, More, Settings, the calendar, lists, school and the coin shop now match the new look, light by day and plum in the evening. The Calm button has gone from the bottom of the screen, and the menu sits lower. Bigger text and easier reading are still in Comfort and accessibility.',
+    to: '/settings/view',
+  },
+  {
     id: '2026-12-22-new-look',
     date: '2026-12-22',
     audience: 'parent',
@@ -124,16 +135,6 @@ export const RELEASES: ReleaseNote[] = [
     short: 'One thing at a time',
     body: 'Pick "One thing", "Three" or "Everything" under To do. One thing shows a single Next up card with Start, Done and Not now, and the count only goes up: "3 done today".',
     to: '/',
-  },
-  {
-    id: '2026-11-04-calm-button',
-    date: '2026-11-04',
-    audience: 'all',
-    area: 'app',
-    emoji: '🌿',
-    title: 'Feeling overwhelmed? Tap 🌿 Calm',
-    short: 'The Calm button',
-    body: 'It’s at the bottom of every screen: take a one-minute breather, have Today show just one thing, pause questions and reminders for the day, or gently let a grown-up know.',
   },
   {
     id: '2026-11-04-tick-celebration',

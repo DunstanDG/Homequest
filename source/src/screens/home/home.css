@@ -15,6 +15,8 @@
   --hill: #5d3860; --hill2: #4a2b50; --roof: #8e4766; --wall: #d9a98f; --lit: #ffcf70;
   color-scheme: dark;
 }
+/* 22:00 to 06:00: dimmer, matching newlook.css */
+html.night .hh.hh-night { --bg: #180b1b; --card: #281530; --ink: #e8d3c8; --mut: #b897a5; --rule: #452a4c; --pri: #e09a4e; --on-pri: #180b1b; --sel: #452a4c; --open: #241229; }
 .hh.hh-kid {
   --bg: #fff0cf; --card: #fffaf0; --ink: #2f2446; --mut: #625577; --rule: #eed9a4; --edge: #8b7d9c;
   --pri: #17697a; --on-pri: #fff; --sel: #d5edf0; --open: #f6dfa6;
@@ -40,28 +42,6 @@ html:not(.calm-font-readable) .hh :is(h1, .hh-clock > div) { font-family: 'Brico
 .hh a { color: inherit; }
 .hh .hh-strong { color: var(--ink); font-weight: 600; }
 .hh :focus-visible { outline: 3px solid var(--do); outline-offset: 2px; }
-
-/* the page behind, the tab bar and the + button, only while one of these pages is open */
-html.hh-on body { background: #fcede1; }
-html.hh-on .tabbar { background: #fcede1; border-top-color: #ebcfbf; backdrop-filter: none; }
-html.hh-on .tabbar :is(.tabbar-item, .calm-pill) { color: #74525f; }
-html.hh-on .tabbar .tabbar-item.active { color: #3a1d33; font-weight: 700; }
-html.hh-on .fab { background: #7a2e55; color: #fff; box-shadow: 0 6px 18px rgba(58, 29, 51, 0.28); }
-html.hh-on .calm-pill.corner { background: #fff9f4; border-color: #ebcfbf; box-shadow: none; }
-html.hh-on.hh-dark body { background: #27142c; }
-html.hh-on.hh-dark .tabbar { background: #27142c; border-top-color: #614064; }
-html.hh-on.hh-dark .tabbar :is(.tabbar-item, .calm-pill) { color: #d3b3be; }
-html.hh-on.hh-dark .tabbar .tabbar-item.active { color: #fff1e6; }
-html.hh-on.hh-dark .fab { background: #ffb866; color: #27142c; }
-html.hh-on.hh-dark .calm-pill.corner { background: #3b2340; border-color: #614064; }
-
-html.hh-on.hh-sunny body, html.hh-on.hh-sunny .tabbar { background: #fff0cf; border-top-color: #eed9a4; }
-html.hh-on.hh-sunny .tabbar :is(.tabbar-item, .calm-pill) { color: #625577; }
-html.hh-on.hh-sunny .tabbar .tabbar-item.active { color: #2f2446; }
-html.hh-on.hh-sunny .fab { background: #17697a; }
-
-html.hh-on .toast { background: #3a1d33; border-color: #74525f; color: #fff1e6; }
-html.hh-on.hh-dark .toast { background: #583253; border-color: #a98ea4; }
 
 /* top bars */
 .hh-top, .hh-bar { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--mut); font-size: 15px; font-weight: 600; }
@@ -146,8 +126,8 @@ html.calm-zoom .hh-mood .hh-chips button { flex: 1 1 28%; }
 .hh-more { display: flex; flex-direction: column; align-items: flex-start; }
 .hh-more a { min-height: 44px; display: flex; align-items: center; font-weight: 600; text-underline-offset: 3px; }
 .hh-foot { margin-top: auto; padding-top: 6px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
-/* full-screen pages: the app already leaves room under them for the calm button in the corner */
-.hh:is(.hh-look, .hh-timer) { padding-bottom: 12px; }
+/* full-screen pages end just above the home indicator */
+.hh:is(.hh-look, .hh-timer) { padding-bottom: max(16px, calc(var(--safe-b) - 8px)); }
 
 /* typing */
 .hh-field { display: flex; flex-direction: column; gap: 8px; }

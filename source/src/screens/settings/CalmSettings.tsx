@@ -7,7 +7,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motionOk, useCalm, type CalmFont, type CalmPrefs, type CelebrateMode, type FocusMode, type TextScale } from '@/app/calm'
 import { useNow } from '@/app/context'
-import { DrainBar, openCalmSheet, untilLabel } from '@/ui/calmShell'
+import { DrainBar, untilLabel } from '@/ui/calmShell'
 import { Icon } from '@/ui/icons'
 
 interface Opt<T extends string> {
@@ -162,14 +162,6 @@ export function CalmSettings() {
         </ul>
         {shown < SAMPLE_TASKS.length && <p className="muted small">and {SAMPLE_TASKS.length - shown} more, tucked away</p>}
       </Choice>
-
-      <div className="card calm-set">
-        <h2 className="calm-set-legend">Feeling overwhelmed?</h2>
-        <p className="muted calm-set-hint">The 🌿 Calm button is always at the bottom of the screen: a breather, a quieter day, or letting someone know.</p>
-        <button type="button" className="btn block" onClick={openCalmSheet}>
-          🌿 Open Calm
-        </button>
-      </div>
     </div>
   )
 }

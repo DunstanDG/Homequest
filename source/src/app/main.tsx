@@ -13,6 +13,7 @@ import '../ux-shop.css'
 import '../ux-cal.css'
 import '../ux-learn.css'
 import '../travel.css'
+import '../newlook.css'
 
 startUpdates()
 // "Update now" loads the app from a fresh address (see forceUpdate); tidy it away once loaded.

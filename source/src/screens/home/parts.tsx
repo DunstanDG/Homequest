@@ -1,29 +1,20 @@
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useMe } from '@/app/context'
+import { useMe, useNow } from '@/app/context'
+import { useNightMode } from '@/app/night'
 import { toMin } from '@/family/dates'
-import type { Band, DayLine } from '@/family/home/look'
+import { phaseOf, type Band, type DayLine } from '@/family/home/look'
 import { dayName, dayOfMonth } from '@/family/dates'
 import { hmOf } from '@/family/dates'
 import { Icon } from '@/ui/icons'
 
-/** A page of the new look: warm by day, plum by evening. The class on <html> colours what's outside it (the page
- * behind, the tab bar and the + button) and comes off when a classic screen opens. */
-export function Page({ dark, className = '', children }: { dark?: boolean; className?: string; children: ReactNode }) {
+/** A page of the new look: warm by day, plum by evening and through the night. What's outside it (the page behind, the
+ * tab bar and the + button) is coloured by app/theme.ts. */
+export function Page({ dark: asked, className = '', children }: { dark?: boolean; className?: string; children: ReactNode }) {
   const kid = useMe()?.role === 'child'
-  useEffect(() => {
-    const el = document.documentElement
-    el.classList.add('hh-on')
-    el.classList.toggle('hh-dark', !!dark)
-    el.classList.toggle('hh-sunny', kid && !dark)
-    const meta = document.querySelector('meta[name="theme-color"]')
-    const before = meta?.getAttribute('content') ?? '#141a3a'
-    meta?.setAttribute('content', dark ? '#27142c' : kid ? '#fff0cf' : '#fcede1')
-    return () => {
-      el.classList.remove('hh-on', 'hh-dark', 'hh-sunny')
-      meta?.setAttribute('content', before)
-    }
-  }, [dark, kid])
+  const now = useNow(60_000)
+  const { night } = useNightMode(now)
+  const dark = night || (asked ?? phaseOf(now) === 'evening')
   return <div className={`hh${dark ? ' hh-night' : kid ? ' hh-kid' : ''} ${className}`}>{children}</div>
 }
 
