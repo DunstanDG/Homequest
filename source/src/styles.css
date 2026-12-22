@@ -26,9 +26,9 @@
   --tab-h: 64px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
-  /* The tab bar's bottom padding: most of the home-indicator area, not all of it (labels sit ~20pt clear of the
-     indicator, like native tab bars), and a little padding on phones with no inset at all. */
-  --tab-pad-b: max(6px, calc(env(safe-area-inset-bottom, 0px) - 14px));
+  /* The tab bar's bottom padding: just enough for the labels to clear the home indicator, which sits in the lowest
+     13px or so of its 34px area, and next to nothing on phones without one. */
+  --tab-pad-b: max(2px, calc(env(safe-area-inset-bottom, 0px) - 27px));
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   font-variant-numeric: tabular-nums;
   /* Calm settings (src/ui/calmShell.tsx): how much the app is scaled for larger text, and the focus ring. */
@@ -87,7 +87,7 @@ ul { padding: 0; margin: 0; list-style: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 /* The one scroll container for the whole app - see the body/#root comment above. flex:1+min-height:0 is what
    lets it actually shrink to fill the space left by the tab bar instead of overflowing the flex column. */
-.app-body { max-width: 520px; margin: 0 auto; width: 100%; flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; padding-bottom: calc(var(--safe-b) + 12px); }
+.app-body { max-width: 520px; margin: 0 auto; width: 100%; flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; padding-bottom: 12px; }
 .app-body.no-tabs { padding-bottom: 0; }
 .screen { padding: calc(var(--safe-t) + 16px) 16px 24px; position: relative; }
 .screen > .back { position: absolute; top: calc(var(--safe-t) + 8px); left: 8px; }
@@ -218,7 +218,7 @@ ul { padding: 0; margin: 0; list-style: none; }
    painted, not the DOM ancestry the browser uses to decide where a scroll gesture chains to next). .app-body
    already has this same protection for the same reason. -webkit-overflow-scrolling: touch keeps scrolling
    inside the sheet itself smooth (momentum) on iOS, same as .app-body. */
-.sheet { position: relative; width: 100%; max-width: 520px; max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; background: var(--surface); border-radius: 22px 22px 0 0; border: 1px solid var(--line); padding: 8px 16px calc(28px + var(--safe-b)); animation: sheet-in 0.22s ease; }
+.sheet { position: relative; width: 100%; max-width: 520px; max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; background: var(--surface); border-radius: 22px 22px 0 0; border: 1px solid var(--line); padding: 8px 16px max(28px, calc(var(--safe-b) + 8px)); animation: sheet-in 0.22s ease; }
 @keyframes sheet-in { from { transform: translateY(40px); opacity: 0; } }
 .sheet-grab { width: 44px; height: 4px; border-radius: 4px; background: var(--line); margin: 4px auto 6px; }
 .sheet-head { display: flex; justify-content: space-between; align-items: center; }
@@ -584,7 +584,7 @@ html.calm-low-stim body { background: var(--bg); }
 html.calm-low-stim :not(.meteor), html.calm-low-stim ::before, html.calm-low-stim ::after { animation: none !important; transition: none !important; }
 html.calm-low-stim :is(.card.callout, .badge.earned, .levelup, .pad-big, .nappy-pick button.on, .tile-btn, .mini-timer, .spell-card.right, .run-banner, .welcome-card, .ob-banner, .plant-due) { background: var(--surface) !important; }
 html.calm-low-stim :is(.wk-day.closed, .mo-day.closed) { background: var(--surface2) !important; }
-html.calm-low-stim [class*='emoji']:not(.emoji-field):not(.emoji-chips):not(.emoji-chips *):not(.calm-pill-emoji) { filter: grayscale(1) opacity(0.7); }
+html.calm-low-stim [class*='emoji']:not(.emoji-field):not(.emoji-chips):not(.emoji-chips *) { filter: grayscale(1) opacity(0.7); }
 html.calm-low-stim .dot { background: var(--muted); }
 
 /* ---- Hide ticking countdowns: "until 17:20" and a calm draining bar (timers, sessions, the transition banner). */
@@ -595,17 +595,8 @@ html.calm-low-stim .dot { background: var(--muted); }
 .run-clock.calm-clock { font-size: 24px; }
 :is(.timer-face, .run-face) .calm-drain { width: 140px; justify-self: center; }
 
-/* ---- The calm shell: the 🌿 Calm button, its sheet and the gentle banners. */
-.calm-ui :focus-visible, .calm-pill:focus-visible, .calm-seg-opt:has(input:focus-visible) { outline: 3px solid var(--calm-focus); outline-offset: 2px; }
-.calm-pill { appearance: none; cursor: pointer; color: var(--muted); font: inherit; }
-.calm-pill.bar { order: -1; flex: none; width: 48px; min-height: 44px; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 6px 2px; margin-right: 2px; background: none; border: 0; border-radius: 12px; font-size: 12px; }
-.calm-pill-emoji { font-size: 19px; line-height: 24px; }
-.calm-pill.corner { position: fixed; z-index: 24; left: 10px; bottom: calc(var(--safe-b) + 4px); width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; padding: 0; background: var(--surface2); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); opacity: 0.9; }
-/* Full-screen pages (no tab bar) keep a slim strip at the bottom for the corner button, so it never covers content;
-   the timer and session screens, which fill the screen, fit above it. */
-.calm-pill.corner.lifted { bottom: calc(var(--tab-pad-b) + 84px); }
-html.calm-corner-on .app-body.no-tabs { margin-bottom: calc(52px + var(--safe-b)); }
-html.calm-corner-on :is(.timer-screen, .run-screen) { min-height: calc(100dvh / var(--calm-zoom) - 52px - var(--safe-b)); }
+/* ---- The calm shell's gentle banners. */
+.calm-ui :focus-visible, .calm-seg-opt:has(input:focus-visible) { outline: 3px solid var(--calm-focus); outline-offset: 2px; }
 
 .calm-banners { display: grid; gap: 6px; width: 100%; max-width: 520px; margin: 0 auto; padding: max(6px, env(safe-area-inset-top)) 12px 0; flex: none; }
 .calm-banners:empty { padding: 0; }
@@ -618,32 +609,6 @@ html.calm-corner-on :is(.timer-screen, .run-screen) { min-height: calc(100dvh / 
 .calm-banner-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .calm-banner-btns .btn { min-height: 44px; }
 .icon-btn.calm-x { flex: none; width: 44px; height: 44px; color: var(--muted); }
-
-.calm-intro { margin: 2px 0 10px; }
-.calm-status { display: grid; gap: 2px; padding: 10px 12px; margin: 0 0 10px; border-radius: 14px; background: var(--good-bg); border: 1px solid color-mix(in srgb, var(--good) 40%, transparent); }
-.calm-options { display: grid; gap: 8px; margin: 0 0 6px; }
-.calm-option { appearance: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 12px; text-align: left; border-radius: 14px; border: 1px solid var(--line); background: var(--surface2); color: var(--text); cursor: pointer; font: inherit; }
-.calm-option.on { border-color: var(--good); }
-.calm-option > svg { color: var(--good); flex: none; }
-.calm-option-emoji { flex: none; width: 32px; font-size: 24px; text-align: center; }
-.calm-option-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.calm-option-text strong { font-size: 16px; line-height: 1.25; }
-.calm-option-text small { color: var(--muted); font-size: 13px; }
-.calm-settings-link { margin-top: 4px; }
-
-.calm-breathe { display: grid; justify-items: center; gap: 12px; padding: 4px 0 8px; text-align: center; }
-.calm-breathe-stage { width: 200px; height: 200px; display: grid; place-items: center; }
-.calm-breathe-circle { width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--good) 55%, transparent) 0%, color-mix(in srgb, var(--good) 16%, transparent) 70%); border: 2px solid color-mix(in srgb, var(--good) 50%, transparent); transform: scale(0.55); animation: calm-breathe 10s ease-in-out 6; }
-@keyframes calm-breathe { 0% { transform: scale(0.55); } 40% { transform: scale(1); } 100% { transform: scale(0.55); } }
-.calm-breathe-word { font-size: 22px; font-weight: 700; margin: 0; }
-.calm-breathe-dots { display: flex; gap: 8px; justify-content: center; margin: 0; }
-.calm-breathe-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--surface3); }
-.calm-breathe-dots i.done { background: var(--good); }
-.calm-breathe-dots i.now { background: color-mix(in srgb, var(--good) 50%, var(--surface3)); }
-.calm-breathe-steps { margin: 0; padding: 0 0 0 22px; display: grid; gap: 8px; text-align: left; width: 100%; }
-.calm-breathe-steps li { padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; }
-.calm-breathe-steps li.now { background: var(--surface2); border-color: var(--good); }
-.calm-breathe .btn-row { justify-content: center; }
 
 .calm-settings-lead { margin: 0 0 14px; }
 fieldset.calm-set { min-width: 0; margin: 0 0 12px; }

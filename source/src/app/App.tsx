@@ -47,6 +47,7 @@ import { CalmShell } from '@/ui/calmShell'
 import { CalmSettings } from '@/screens/settings/CalmSettings'
 import { AnnounceSettings } from '@/screens/settings/AnnounceSettings'
 import { TaskAnnouncer } from './announcer'
+import { useNewLook } from './theme'
 import { viewFor } from './view'
 import { HomeRoutes } from '@/screens/home/lazy'
 import { ViewSettings } from '@/screens/settings/ViewSettings'
@@ -77,6 +78,7 @@ function Shell({ newPerson }: { newPerson: boolean }) {
   const hideTabs = FULLSCREEN.some((p) => isUnder(pathname, p))
   const news = unseenNewsCount(state, settings)
   const view = viewFor(settings, me)
+  useNewLook(view === 'assistant', me.role === 'child', pathname)
   const tabs = tabsFor(roleOf(me), view)
   const current = activeTab(tabs, pathname)
   const moreDot = hubHasNews({ f, me, now, news, view })
@@ -84,7 +86,7 @@ function Shell({ newPerson }: { newPerson: boolean }) {
   return (
     <>
       <RingingBanner />
-      <CalmShell tabs={!hideTabs} />
+      <CalmShell />
       <TaskAnnouncer />
       <div className={`app-body${hideTabs ? ' no-tabs' : ''}${showAdd ? ' has-fab' : ''}`}>
         <ErrorBoundary resetKey={pathname}>

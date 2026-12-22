@@ -139,7 +139,7 @@ export function AnnounceSettings() {
         ) : (
           <p className="muted small">Nothing to read out for the rest of today. Switch it on for a task in the task’s form.</p>
         )}
-        <small className="muted">Nothing is read out during quiet hours, once it’s done, or while someone has paused with 🌿 Calm.</small>
+        <small className="muted">Nothing is read out during quiet hours, or once it’s done.</small>
       </div>
     </div>
   )

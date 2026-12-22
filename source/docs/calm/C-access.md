@@ -47,6 +47,8 @@ The shell puts classes on `<html>`: `calm-zoom` + `calm-text-large|larger`, `cal
 
 ### The 🌿 Calm button and sheet
 
+**Removed in 0.24.** Kept here as a record of how it worked.
+
 The button is the first item of the tab bar (portalled into `nav.tabbar`, so it takes its own space and covers
 nothing). On full-screen pages without tabs it's a small round button in the bottom-left corner, in a slim strip
 kept free at the bottom so it never covers content. The timer and session screens fit above the strip. It's left off

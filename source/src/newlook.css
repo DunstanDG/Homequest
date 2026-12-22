@@ -1,0 +1,140 @@
+/* The new look on every screen (0.24). <html> has .nl while this phone uses the new look (see app/theme.ts), plus
+   .nl-kid for a child, .nl-dark in the evening, at night and in the games. The screens draw from the colour tokens in
+   styles.css, so most of this is those tokens; the rest is shape and type. Classic has none of these classes.
+   The /home pages use the same palettes (screens/home/home.css). Text is 4.5:1 or better on its ground. */
+
+/* ---------------------------------------------------------------- palettes (.nl.nl: also beats :root.night) */
+html.nl.nl {
+  color-scheme: light;
+  --bg: #fcede1; --bg2: #fffdfb; --surface: #fff9f4; --surface2: #f9e6da; --surface3: #f1d6c5; --line: #ebcfbf;
+  --text: #3a1d33; --muted: #6f4d5a; --accent: #7a2e55; --on-accent: #fff; --sel: #f9dedc; --edge: #9a7f8b;
+  --xp: #7a4c00; --good: #1a6152; --good-bg: #dcece1; --bad: #9c3826; --bad-bg: #fbe0d8; --warn: #86480a;
+  --care-neutral: #9a7f8b; --care-neutral-bg: #f9e6da; --care-warm: #86480a; --care-warm-bg: #fdebc9;
+  --surface-2: var(--surface2);
+  --radius: 24px; --calm-focus: #23798a; --shade: 58, 29, 51;
+}
+html.nl.nl.nl-kid {
+  --bg: #fff0cf; --bg2: #fffefa; --surface: #fffaf0; --surface2: #fbeac0; --surface3: #f3dba0; --line: #eed9a4;
+  --text: #2f2446; --muted: #5d5072; --accent: #17697a; --sel: #d5edf0; --edge: #8b7d9c;
+  --care-neutral: #8b7d9c; --care-neutral-bg: #fbeac0; --calm-focus: #7a2e55; --shade: 47, 36, 70;
+}
+html.nl.nl.nl-dark {
+  color-scheme: dark;
+  --bg: #27142c; --bg2: #2f1a35; --surface: #3b2340; --surface2: #4a2d4e; --surface3: #5d3c60; --line: #614064;
+  --text: #fff1e6; --muted: #d8bac4; --accent: #ffb866; --on-accent: #27142c; --sel: #583253; --edge: #a98ea4;
+  --xp: #ffcf70; --good: #8fd6b8; --good-bg: #2f4646; --bad: #ffb09c; --bad-bg: #5a2c3a; --warn: #ffc27a;
+  --care-neutral: #a98ea4; --care-neutral-bg: #4a2d4e; --care-warm: #ffc27a; --care-warm-bg: #57363d;
+  --calm-focus: #6cc3cf; --shade: 12, 4, 14;
+}
+/* 22:00 to 06:00: dimmer still, for night feeds */
+html.nl.nl.nl-dark.night { --bg: #180b1b; --bg2: #1f1023; --surface: #281530; --surface2: #341d3c; --surface3: #452a4c; --line: #452a4c; --text: #e8d3c8; --muted: #b897a5; --accent: #e09a4e; --on-accent: #180b1b; --sel: #452a4c; }
+html.nl.nl.calm-low-stim:not(.nl-dark) { --accent: #6a4a5b; --sel: #f1e2da; --xp: #6b5230; --good: #3f6157; --good-bg: #e6ebe2; --bad: #7d4a40; --bad-bg: #f3e2da; --warn: #74512f; --care-warm: #74512f; --care-warm-bg: #f5e8d2; }
+html.nl.nl.calm-low-stim.nl-dark { --accent: #d9b893; --good: #a9c7b8; --bad: #d9b0a6; --warn: #d6bb99; --xp: #d6c199; --care-warm: #d6bb99; }
+html.nl.nl.calm-contrast-high { --line: var(--edge); --muted: var(--text); }
+html.nl.nl.calm-contrast-high:not(.nl-dark) { --edge: #6f4d5a; --bg2: #fff; --surface: #fff; }
+
+/* ---------------------------------------------------------------- page, type and tab bar */
+html.nl body { background: var(--bg); }
+html.nl:not(.calm-font-readable) body { font-family: 'Figtree', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+html.nl:not(.calm-font-readable) :is(.screen, .sheet, .qscreen, .overlay) :is(h1, .timer-clock, .run-clock, .ring-big) { font-family: 'Bricolage Grotesque', 'Figtree', system-ui, sans-serif; font-weight: 600; }
+html.nl .screen { padding-left: 20px; padding-right: 20px; }
+html.nl :is(.screen, .qscreen) h1 { font-size: 30px; line-height: 1.13; letter-spacing: -0.015em; text-wrap: balance; }
+html.nl .screen-head { align-items: center; margin-bottom: 14px; }
+/* a head with several actions puts them on a line of their own instead of running off the edge */
+html.nl .screen-head:has(.head-actions > :nth-child(3)) { flex-wrap: wrap; }
+html.nl .screen-head:has(.head-actions > :nth-child(3)) .sh-title { flex-basis: 100%; }
+html.nl .screen-head:has(.head-actions > :nth-child(3)) .head-actions { flex: 1 1 100%; flex-wrap: wrap; margin-left: -14px; }
+html.nl .screen-head .icon-btn:first-child { margin-left: -12px; }
+html.nl .screen-head h1 { margin: 0; }
+html.nl .eyebrow { text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 600; }
+html.nl :is(.group-title, .plan-group > small, .hub-where, .qa-or) { text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 600; }
+html.nl .hub-where { font-size: 13px; }
+html.nl :is(.wk-pick-group h3, .now-grid small, .log-break span, .wk-day small, .mo-head, .school-day h4, .first-then small, .nu-then small, .run-overall small, .aisle h3, .reveal-model h4, .tl-badge) { text-transform: none !important; letter-spacing: 0 !important; }
+html.nl :is(h2, h3, strong, b, .section) { font-weight: 600; }
+html.nl .section { font-size: 19px; }
+html.nl .note, html.nl small { text-wrap: pretty; }
+html.nl .tabbar { background: var(--bg); border-top-color: var(--line); backdrop-filter: none; }
+html.nl .tabbar .tabbar-item { color: var(--muted); }
+html.nl .tabbar .tabbar-item.active { color: var(--text); font-weight: 700; }
+html.nl .dot { border-color: var(--bg); background: var(--accent); }
+html.nl .fab { background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 18px rgba(var(--shade), 0.28); }
+
+/* ---------------------------------------------------------------- cards and lists */
+html.nl .card { border-color: transparent; padding: 16px; margin-bottom: 14px; }
+html.nl .card .card { background: var(--bg2); border-color: var(--line); border-radius: 18px; }
+html.nl :is(.card, .task-line, .needs-list, .stat) { box-shadow: none; }
+html.nl :is(.needs-list, .task-line, .stat, .agenda-row) { border-color: transparent; }
+html.nl .agenda-row { border-left-color: var(--edge); }
+html.nl .task-line { border-radius: 20px; }
+html.nl .needs-list li + li { border-top-color: var(--line); }
+html.nl .needs-list a, html.nl .needs-list button { padding: 12px 16px; }
+html.nl :is(.needs-list small, .hub-list small) { font-size: 14px; }
+html.nl .hub-list strong { font-size: 16px; }
+html.nl .hub-list a { min-height: 64px; gap: 14px; }
+html.nl .hub-emoji { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 14px; background: var(--surface2); font-size: 20px; }
+html.nl .hub-count { color: var(--on-accent); }
+html.nl .card.callout, html.nl .run-banner, html.nl .run-banner.over, html.nl .plant-due { background: var(--surface); }
+html.nl :is(.card.danger, .card.attention, .task-line.overdue, .task-line.redo, .quest.done, .card.idea.leading, .idea-row.leading) { border-color: var(--edge); }
+
+/* ---------------------------------------------------------------- buttons, chips and fields */
+html.nl .btn { border-radius: 26px; min-height: 48px; border: 1.5px solid var(--edge); background: transparent; }
+html.nl .btn.primary { border-color: transparent; background: var(--accent); color: var(--on-accent); }
+html.nl .btn.danger { border-color: var(--bad); background: transparent; color: var(--bad); }
+html.nl .btn.big { min-height: 54px; border-radius: 27px; }
+html.nl .btn.small { min-height: 40px; border-radius: 20px; padding: 6px 14px; }
+html.nl .btn.ghost { border-color: transparent; }
+html.nl .btn.block.ghost { border-color: var(--edge); }
+html.nl .chip { border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); }
+html.nl .chip.selected { border-color: var(--accent); background: var(--sel); color: var(--text); }
+html.nl .chip.xp, html.nl .coin-chip, html.nl .coins.tone-xp, html.nl .pill.tone-xp { background: var(--care-warm-bg); border-color: transparent; color: var(--xp); }
+html.nl .pill.tone-warn { background: var(--care-warm-bg); }
+html.nl .pill.tone-accent { background: var(--sel); color: var(--text); }
+html.nl .seg { border: 0; border-radius: 22px; padding: 4px; background: var(--surface3); }
+html.nl :is(.card, .sheet) .seg { background: var(--surface2); }
+html.nl .seg-btn { border-radius: 18px; min-height: 40px; color: var(--text); }
+html.nl .seg-btn.on { background: var(--bg2); color: var(--text); }
+html.nl :is(.tab, .ptab).selected { background: var(--sel); color: var(--text); border-color: var(--accent); }
+html.nl .calm-seg-opt { border: 2px solid var(--line); border-radius: 14px; background: var(--bg2); }
+html.nl .calm-seg-opt.on { border-color: var(--accent); background: var(--sel); color: var(--text); }
+html.nl :is(.wk-day.sel, .wk-day.sel small, .wk-day.sel strong) { color: var(--on-accent); }
+html.nl .check-circle { color: var(--on-accent); border-color: var(--edge); }
+html.nl .btn.primary.small { min-width: 76px; }
+html.nl .btn.primary { min-width: 88px; }
+html.nl :is(input[type='checkbox']:not(.switch), input[type='radio']) { accent-color: var(--accent); }
+html.nl :is(.card, .sheet) :is(input:not([type]), input[type='text'], input[type='date'], input[type='time'], input[type='number'], select):not([class]) { width: 100%; min-height: 48px; padding: 10px 14px; border: 1.5px solid var(--edge); border-radius: 18px; background: var(--bg2); color: var(--text); font: inherit; font-size: 16px; }
+html.nl :is(.tbox, .note-input) { border: 1.5px solid var(--edge); border-radius: 18px; background: var(--bg2); }
+html.nl :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
+html.nl .switch { background: var(--edge); }
+html.nl .switch:checked { background: var(--accent); }
+html.nl.nl-dark .switch::after { background: var(--bg); }
+html.nl :is(.count, .ptab-count) { background: var(--accent); color: var(--on-accent); }
+html.nl :is(.fb-opt, .qa-tile, .pick-row-btn) { border: 2px solid var(--line); border-radius: 20px; background: var(--bg2); }
+html.nl :is(.fb-opt.selected, .dump-row.picked, .pick-item.on, .nappy-pick button.on, .pick-row-btn.on) { border-color: var(--accent); background: var(--sel); }
+
+/* bars and rings are filled with the picture colours, not the darker ones meant for words */
+html.nl { --fill-xp: #f2a93b; --fill-good: #2f8f79; --fill-warn: #ee7657; }
+html.nl.nl-dark { --fill-xp: #ffcf70; --fill-good: #6cc3a4; --fill-warn: #ff8e70; }
+html.nl .ring.tone-xp .ring-val { stroke: var(--fill-xp); }
+html.nl .ring.tone-good .ring-val { stroke: var(--fill-good); }
+html.nl :is(.bar.tone-xp .bar-fill, .wk-bar.on, .t-mastered, .run-screen.over .run-timeline i.now) { background: var(--fill-xp); }
+html.nl :is(.bar.tone-good .bar-fill, .t-secure) { background: var(--fill-good); }
+html.nl :is(.bar.tone-warn .bar-fill, .bar.tone-bad .bar-fill, .due-dot, .lq-due, .rb-track i.real.over) { background: var(--fill-warn); }
+html.nl .t-developing { background: #6c93b8; }
+html.nl .t-learning { background: var(--edge); }
+
+/* ---------------------------------------------------------------- sheets, messages and warnings */
+html.nl .sheet { background: var(--bg); border: 0; border-radius: 28px 28px 0 0; padding-left: 20px; padding-right: 20px; }
+html.nl .sheet-grab { background: var(--edge); }
+html.nl :is(.sheet-backdrop, .overlay) { background: rgba(var(--shade), 0.5); }
+html.nl .toast { background: #3a1d33; border-color: #74525f; color: #fff1e6; border-radius: 20px; }
+html.nl.nl-dark .toast { background: #583253; border-color: #a98ea4; }
+html.nl .calm-banner { border: 0; border-radius: 20px; background: var(--surface); }
+html.nl :is(.help-box, .hintbox, .handover-banner, .due-banner) { background: var(--care-warm-bg); border-color: transparent; border-radius: 20px; color: var(--text); }
+html.nl :is(.select-bar, .act-select-bar) { box-shadow: 0 6px 20px rgba(var(--shade), 0.22); }
+
+/* ---------------------------------------------------------------- learning: figures and answers, light or dark */
+html.nl :is(.fmsg, .fexp, .key.op) { color: var(--text); }
+html.nl .fig-svg .lbl.dim { fill: var(--text); }
+html.nl .fig-svg :is(.ln) { stroke: var(--text); }
+html.nl .fig-svg :is(.axis, .dash, .poly.ghost) { stroke: var(--muted); }
+html.nl .fig-svg .pt.ghost { fill: var(--muted); }

@@ -36,7 +36,7 @@ Children have their own `/home`, `/home/morning`, `/home/evening` and `/home/fam
 | `/home/play`, `/home/shop` | StudyQuest, coins, treats and the family goal | the classic games and `redeemTreat` |
 
 Tabs are Today, Ahead, Family, Care, More for parents, and Today, Homework, Play, Family, More for children. Care, More,
-Settings, the full calendar and the games are still the classic screens. All other addresses are unchanged, so
+Settings, the full calendar and the games are the shared screens in the new look's colours. All other addresses are unchanged, so
 notification links still work.
 
 Screens are in `src/screens/home/` (a lazy chunk, with its fonts inlined so it works offline). The logic is in
@@ -66,6 +66,24 @@ and sends them once it's done, paused or stopped. Appointments, travel, medicine
 This needs the function deploying again: `supabase functions deploy send-notifications`. Until then reminders arrive as
 they do now. It applies in both looks. Breaks and count-up timers don't hold anything back.
 
+## The look on every screen (0.24)
+
+While a phone uses the new look, `useNewLook` (`src/app/theme.ts`) puts classes on `<html>` and `src/newlook.css` styles
+every other screen from them: Care, More, Settings, the calendar, Plan, School, Travel, the shop, the Parent area, sheets,
+timers and StudyQuest. The screens and what they do are the same as in classic; classic gets none of the classes.
+
+| Class | When |
+| --- | --- |
+| `nl` | the new look is on |
+| `nl-kid` | a child is using the phone |
+| `nl-dark` | from 18:00 to 04:00, whenever night mode is on, and always in the games |
+
+- Use the colour tokens from `styles.css` in new CSS and it will work in both looks. Text on a filled button is
+  `--on-accent`. `--fill-xp`, `--fill-good` and `--fill-warn` are for bars and rings, not words.
+- The palettes are repeated in `screens/home/home.css` for the `/home` pages: change both.
+- The Calm button and its sheet were removed in 0.24, in both looks. Text size, font, contrast, low stimulation and the
+  rest are still at `/settings/calm`.
+
 ## Not in yet
 
-Warm versions of Care, More, Settings and the full calendar, and fetching detentions from school.
+Fetching detentions from school.

@@ -238,7 +238,7 @@ export const FEATURES: Feature[] = [
     badge: (x) => toBuy(x.f),
   },
   { id: 'plan', emoji: '🗒️', label: 'Routines, meals and projects', desc: 'Morning and bedtime routines, clean-ups, the week’s meals and big goals', to: '/plan', group: 'home', roles: ['child'], keywords: 'plan sessions brain dump' },
-  { id: 'plan-p', emoji: '🗒️', label: 'Lists, meals, routines and projects', desc: 'Everything on the classic Plan tab', to: '/plan', group: 'elsewhere', roles: ['parent'], newLook: { parent: 'home' }, where: 'Plan tab', keywords: 'plan sessions brain dump shopping', show: (x) => x.view === 'assistant' },
+  { id: 'plan-p', emoji: '🗒️', label: 'Lists, meals, routines and projects', desc: 'Routines, meals, shopping, projects and your brain dump', to: '/plan', group: 'elsewhere', roles: ['parent'], newLook: { parent: 'home' }, where: 'Plan tab', keywords: 'plan sessions brain dump shopping', show: (x) => x.view === 'assistant' },
   { id: 'routines', emoji: '🌅', label: 'Routines', desc: 'Morning, bedtime and before-you-leave, step by step', to: '/plan?t=routines', group: 'elsewhere', roles: BOTH, where: 'Plan › Routines', keywords: 'sessions checklists morning bedtime leave' },
   { id: 'cleanups', emoji: '🧹', label: 'Clean-ups', desc: 'House clean or garden day: everyone gets a room and ticks jobs', to: '/plan?t=routines&k=cleanups', group: 'elsewhere', roles: BOTH, where: 'Plan › Routines', keywords: 'family clean-up tidy garden house' },
   { id: 'rooms', emoji: '🚪', label: 'Rooms and jobs', desc: 'The rooms in the house and the jobs in each', to: '/house/rooms', group: 'elsewhere', roles: ['parent'], where: 'Plan › Routines › Clean-ups', keywords: 'chores cleaning' },
@@ -309,20 +309,20 @@ export const FEATURES: Feature[] = [
   // ---- Settings: comfort
   {
     id: 'calm',
-    emoji: '🌿',
+    emoji: '👓',
     label: 'Comfort and accessibility',
-    desc: 'Fewer things at once, less movement, easier reading, and a pause for when it’s all too much',
+    desc: 'Bigger text, easier reading, less movement and fewer things at once',
     to: '/settings/calm',
     group: 'comfort',
     roles: BOTH,
-    keywords: 'calm accessibility overwhelmed pause motion text font focus quiet',
+    keywords: 'calm accessibility motion text font focus quiet',
   },
 
   {
     id: 'view',
     emoji: '🌅',
     label: 'New look',
-    desc: 'Try the calmer screens with a morning and an evening look, or go back to classic',
+    desc: 'The warmer look with a morning and an evening look, or back to classic',
     to: '/settings/view',
     group: 'comfort',
     roles: BOTH,
