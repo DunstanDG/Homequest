@@ -6,6 +6,7 @@ import * as A from '@/family/actions'
 import * as P from '@/family/planActions'
 import { busySpans, type AgendaItem } from '@/family/calendar'
 import { fromMin, toMin, ymdOf } from '@/family/dates'
+import { canSendToGoogle, googleLink, isFromGoogle } from '@/family/googleLink'
 import { eventReminderTag } from '@/family/notify'
 import { colourForSubject } from '@/family/school/school'
 import type { Member, Ymd } from '@/family/types'
@@ -161,6 +162,12 @@ export function ItemSheet({ item, onClose, onEdit }: { item: AgendaItem | undefi
               <Icon name="pencil" size={18} /> Edit
             </button>
           )}
+          {canSendToGoogle(item) && f.cal[item.calId!] && (
+            <a className="btn ghost block" href={googleLink(f.cal[item.calId!]!, item.date)} target="_blank" rel="noopener noreferrer">
+              <Icon name="calendar" size={18} /> Add to Google Calendar
+            </a>
+          )}
+          {isFromGoogle(item.calId) && <p className="note">Copied from Google Calendar. Change the time or title there and it updates here.</p>}
           {item.source === 'routine' && me && (
             <button
               type="button"

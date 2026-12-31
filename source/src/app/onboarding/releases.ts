@@ -43,6 +43,18 @@ export const AREA_LABEL: Record<Area, { label: string; emoji: string }> = {
 }
 
 export const RELEASES: ReleaseNote[] = [
+  // ---------------------------------------------------------------- 31 December 2026 (0.25, Google Calendar)
+  {
+    id: '2026-12-31-google-calendar',
+    date: '2026-12-31',
+    audience: 'all',
+    area: 'calendar',
+    emoji: '🗓️',
+    title: 'Send an event to Google Calendar',
+    short: 'Google Calendar',
+    body: 'Open any family event and tap Add to Google Calendar. Google opens with it filled in, ready to save. Events copied in from Google say so, and follow any change made there.',
+    to: '/calendar',
+  },
   // ---------------------------------------------------------------- 22 December 2026 (0.23, a new look to try)
   {
     id: '2026-12-22-new-look-everywhere',
