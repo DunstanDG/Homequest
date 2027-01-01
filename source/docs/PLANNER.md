@@ -70,14 +70,23 @@ Plan → **Brief** (`/plan/brief`), Today and Tomorrow.
   small steps, checked like everything else) and flags those steps **new** until someone says they look right.
 - **Check-ins:** a started goal that hasn't moved for 3 days, or a long goal's weekly check-in: **Still on** or **Stop it**.
 
-**Silence means yes.** An assumed step goes ahead unless someone unticks it or changes it. Answers are
+**Ask first, by default.** `planner-settings.prep` (bottom of the Brief, parents only, one choice for the family):
+
+| `prep` | An unanswered step | Learning new kinds of item |
+| --- | --- | --- |
+| `ask` (or missing) | a suggestion: no task until a parent ticks it | yes |
+| `auto` | silence means yes: becomes a task unless unticked | yes |
+| `off` | no suggestions; only steps people add themselves | no |
+
+Switching away from `auto` takes back unapproved tasks that aren't done yet. A step approved after its usual time is
+added straight away, as long as the item hasn't started. Answers are
 `planner-answer` events: skip, keep, change (new wording and when), add, for **just this time** (one occurrence) or
 **always** (every item of that kind: "the swim bag lives in the car"). "Always" answers are how the brief asks less
 over time. Children can see the brief; parents answer it.
 
 ## Steps become tasks, with the existing alerts
 
-Within 6 hours of a step's time, it becomes an ordinary task (`pb-…` id, source `planner:brief:<occKey>:<step>`) on
+Within 6 hours of its time, a wanted step becomes an ordinary task (`pb-…` id, source `planner:brief:<occKey>:<step>`) on
 the right person's Today: the person going does "anyone" steps (they pack their own bag), a parent does grown-up ones.
 Unticking it later, or deleting the calendar item, takes the task back.
 

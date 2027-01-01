@@ -2,8 +2,9 @@
 
 Every tick (cheap, no language model):
   - rebuild today's and tomorrow's briefs from the calendar and the family's answers; write one only if it changed
-  - turn assumed steps into tasks once they're within RELEASE_HOURS (and take them back if they're skipped or the
-    item is deleted), each with the app's own "coming up" reminder (task:<taskId>)
+  - turn steps into tasks once they're within RELEASE_HOURS: the ones a parent said yes to, or every assumed one if
+    the family chose "auto" (see brief.py). Take them back if they're skipped or the
+    item is deleted. Each has the app's own "coming up" reminder (task:<taskId>)
   - at BRIEF_AT, send parents "Tomorrow's brief" if there's anything in it
   - fast lane: an item added for today, starting within FAST_HOURS, that no brief alert covered, gets one
     "Coming up" alert straight away
@@ -20,7 +21,7 @@ from __future__ import annotations
 import logging
 from datetime import date, datetime, time as dtime, timedelta
 
-from .brief import build_brief, next_day, same_brief
+from .brief import build_brief, is_suggestion, next_day, prep_mode, same_brief, wanted
 from .kits import match_kit
 from .llm import Brain, Names
 from .notify import Push, task_reminder_at
@@ -88,6 +89,7 @@ class Scheduler:
             b["ahead"] = [{"occKey": i["occKey"], "title": i["title"], "day": d, "start": i.get("start"), "step": st}
                           for d in days if d > day for i in allb[d]["items"] for st in i["steps"]
                           if self._local(st["at"]).date().isoformat() == day]
+            b["toCheck"] += sum(1 for a in b["ahead"] if is_suggestion(a["step"], b["prep"]))
             briefs[day] = b
             prev = fam.briefs.get(day)
             if not same_brief(prev, b):
@@ -114,7 +116,7 @@ class Scheduler:
                 for s in item["steps"]:
                     tid = s["taskId"]
                     task = fam.tasks.get(tid)
-                    if s["state"] == "skipped" or not s.get("assignee"):
+                    if not wanted(s, b["prep"]) or not s.get("assignee"):
                         continue
                     live.add(tid)
                     if tid in fam.done:
@@ -123,9 +125,12 @@ class Scheduler:
                         if task.get("title") != s["title"]:
                             self._save_task(fam, task, s, item, out, retitle=True)
                         continue
-                    if task and task.get("deleted"):
-                        continue  # someone deleted it in the app: leave it be
+                    ok_at = s.get("okAt", 0)
+                    if task and task.get("deleted") and ok_at <= task["ts"]:
+                        continue  # someone deleted it in the app: leave it be, unless they've said yes since
                     too_late = (start_ms is not None and now > start_ms) or now > s["at"] + 3 * 3_600_000
+                    if too_late and ok_at > s["at"] and now <= (start_ms if start_ms is not None else ok_at + 3 * 3_600_000):
+                        s, too_late = {**s, "at": now}, False  # said yes after its usual time: still wanted, so do it now
                     if s["at"] - RELEASE_HOURS * 3_600_000 <= now and not too_late:
                         self._save_task(fam, None, s, item, out)
         # steps that were released and are no longer wanted (skipped, or the calendar item went away)
@@ -164,12 +169,18 @@ class Scheduler:
         # 1. Tomorrow's brief, once, at BRIEF_AT
         if now_local.time() >= self.brief_at:
             b = briefs[tomorrow]
-            steps = [s for i in b["items"] for s in i["steps"] if s["state"] != "skipped"]
-            if (b["items"] or b["checkins"]) and not self._alerted(fam, f"brief:{tomorrow}", out):
+            steps = [s for i in b["items"] for s in i["steps"] if wanted(s, b["prep"])]
+            asks = [s for s in [s for i in b["items"] for s in i["steps"]] + [a["step"] for a in b["ahead"]] if is_suggestion(s, b["prep"])]
+            if (b["items"] or b["checkins"] or asks) and not self._alerted(fam, f"brief:{tomorrow}", out):
                 n = len(b["items"])
                 title = f"Tomorrow: {n} thing{'s' if n != 1 else ''} on" if n else "Tomorrow's brief"
                 checks = b["toCheck"]
-                body = (f"I've planned {len(steps)} step{'s' if len(steps) != 1 else ''}" + (f", {checks} to check" if checks else "") + ". Tap to look it over.")
+                if asks:
+                    body = f"{len(asks)} prep step{'s' if len(asks) != 1 else ''} suggested. Nothing is added until you say yes. Tap to choose."
+                elif b["prep"] == "off":
+                    body = "Tap to look it over."
+                else:
+                    body = (f"I've planned {len(steps)} step{'s' if len(steps) != 1 else ''}" + (f", {checks} to check" if checks else "") + ". Tap to look it over.")
                 self.push.schedule(f"planner-brief:{tomorrow}", self.now(), title, body, label=title, members=parents)
                 # covered by this brief: no separate "coming up" alerts for these tomorrow
                 for i in b["items"]:
@@ -181,16 +192,19 @@ class Scheduler:
                 if ev and ev["ts"] <= fam.alerts[f"brief:{today}"]:
                     self._alerted(fam, f"soon:{i['occKey']}", out)
         # 2. Fast lane: something for today, starting soon, that no alert has covered
-        for i in briefs[today]["items"]:
+        b = briefs[today]
+        for i in b["items"]:
             if not i.get("start"):
                 continue
             start = datetime.combine(date.fromisoformat(today), dtime.fromisoformat(i["start"]), self.log.tz)
             mins = (start - now_local).total_seconds() / 60
             if 0 < mins <= FAST_HOURS * 60:
-                todo = [s["title"] for s in i["steps"] if s["state"] != "skipped" and s.get("taskId") not in fam.done]
-                if todo and not self._alerted(fam, f"soon:{i['occKey']}", out):
+                todo = [s["title"] for s in i["steps"] if wanted(s, b["prep"]) and s.get("taskId") not in fam.done]
+                asks = [s["title"] for s in i["steps"] if is_suggestion(s, b["prep"])]
+                text = "; ".join(t for t in ("Before then: " + "; ".join(todo[:4]) if todo else "", "Suggested, tap to add: " + "; ".join(asks[:4]) if asks else "") if t)
+                if text and not self._alerted(fam, f"soon:{i['occKey']}", out):
                     self.push.schedule(f"planner-soon:{i['occKey']}", self.now(), f"Coming up: {i['title']} at {i['start']}",
-                                       "Before then: " + "; ".join(todo[:4]), label=f"{i['title']} at {i['start']}", members=parents)
+                                       text, label=f"{i['title']} at {i['start']}", members=parents)
 
     def _checkin_answers(self, fam: Family, out: list[dict]) -> None:
         """'Stop' on a goal check-in stops the goal (the engine then removes its open steps)."""
@@ -206,7 +220,7 @@ class Scheduler:
 
     def _learn(self, fam: Family, today: str, tomorrow: str) -> int:
         """Learn prep lists for unknown kinds of item, soonest first. One per tick, so a tick never runs long."""
-        if not self.brain:
+        if not self.brain or prep_mode(fam) == "off":
             return 0
         jobs = []
         for day in (today, tomorrow, next_day(tomorrow), next_day(next_day(tomorrow))):

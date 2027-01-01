@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { makeEvent } from '@/engine/make'
 import type { AppEvent } from '@/engine/types'
 import { projectFamily } from '../project'
-import { addStep, answerCheckin, answerStep, decidePlan, deleteGoal, saveGoal } from './actions'
-import { cleanStep, decisionFor, goalList, liveStep, pendingAdds } from './fold'
+import { addStep, answerCheckin, answerStep, changePlannerSettings, decidePlan, deleteGoal, saveGoal } from './actions'
+import { cleanStep, decisionFor, goalList, liveStep, pendingAdds, prepMode, stepIsOn } from './fold'
 
 const T = 1_766_000_000_000
 const server = (body: Record<string, unknown>, ts: number): AppEvent => makeEvent('dad', body as never, ts)
@@ -121,6 +121,28 @@ describe('the brief', () => {
     const f = projectFamily([...answerStep('dad', item, { itemId: 'pack_swim_bag', answer: 'skip', scope: 'once' }, T + 1000), brief()])
     const b = f.planner.briefs['2026-12-17']!
     expect(liveStep(f.planner, b, b.items[0]!, b.items[0]!.steps[0]!).state).toBe('assumed')
+  })
+
+  it('asks first: a suggestion is off until someone says yes', () => {
+    const item = { occKey: 'swim|2026-12-17', kitKey: 'swimming' }
+    const on = (prep: string | undefined, answers: AppEvent[]) => {
+      const f = projectFamily([brief({ prep }), ...answers])
+      const b = f.planner.briefs['2026-12-17']!
+      return stepIsOn(b, liveStep(f.planner, b, b.items[0]!, b.items[0]!.steps[0]!))
+    }
+    const say = (answer: 'keep' | 'skip', ts: number) => answerStep('dad', item, { itemId: 'pack_swim_bag', answer, scope: 'once' }, ts)
+    expect(on('ask', [])).toBe(false)
+    expect(on('ask', say('keep', T + 6000))).toBe(true)
+    expect(on('ask', [...say('skip', T + 6000), ...say('keep', T + 7000)])).toBe(true)
+    expect(on('auto', [])).toBe(true)
+    expect(on(undefined, [])).toBe(true) // a planner that hasn't been updated yet
+  })
+
+  it('changing one planner setting keeps the others', () => {
+    const a = projectFamily(changePlannerSettings('dad', projectFamily([]).planner, { drivers: ['mum'] }, T))
+    expect(prepMode(a.planner)).toBe('ask')
+    const b = projectFamily(changePlannerSettings('dad', a.planner, { prep: 'off' }, T + 1))
+    expect(b.planner.settings).toMatchObject({ drivers: ['mum'], prep: 'off' })
   })
 
   it('records check-in answers', () => {

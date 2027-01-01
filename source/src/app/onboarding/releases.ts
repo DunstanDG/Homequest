@@ -43,6 +43,18 @@ export const AREA_LABEL: Record<Area, { label: string; emoji: string }> = {
 }
 
 export const RELEASES: ReleaseNote[] = [
+  // ---------------------------------------------------------------- 1 January 2027 (prep steps ask first)
+  {
+    id: '2027-01-01-prep-asks-first',
+    date: '2027-01-01',
+    audience: 'parent',
+    area: 'plan',
+    emoji: '✋',
+    title: 'You choose which prep steps get added',
+    short: 'Prep steps',
+    body: 'The planner suggests steps like “Pack the swim bag”. At the bottom of the Brief, choose whether they wait for a parent’s tick, get added automatically, or are turned off.',
+    to: '/plan/brief',
+  },
   // ---------------------------------------------------------------- 22 December 2026 (0.23, a new look to try)
   {
     id: '2026-12-22-new-look-everywhere',
