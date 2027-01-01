@@ -29,11 +29,16 @@ export interface PlannerAcceptEvent extends EventBase {
   by: MemberId
 }
 
+/** ask = nothing is added until a parent says yes; auto = added unless unticked; off = no suggestions. */
+export type PrepMode = 'ask' | 'auto' | 'off'
+
 /** Household facts the planner can't see: who drives, and days the car is out. Latest wins. */
 export interface PlannerSettingsEvent extends EventBase {
   type: 'planner-settings'
   drivers?: MemberId[]
   carOut?: Ymd[]
+  /** What happens to prep steps the planner suggests. Missing = ask. */
+  prep?: PrepMode
 }
 
 export type StepWho = 'anyone' | 'adult' | 'none'
@@ -93,7 +98,7 @@ export interface PlannerActionEvent extends EventBase {
 /** When a prep step happens. days-before:N = 17:00, N days before. */
 export type StepLead = 'evening-before' | 'morning' | 'before' | 'on-the-way' | `days-before:${number}`
 
-/** assumed = going ahead unless someone says otherwise (silence means yes). */
+/** assumed = nobody has answered yet: a suggestion when the brief's prep is "ask", going ahead when it's "auto". */
 export type BriefStepState = 'assumed' | 'kept' | 'skipped' | 'changed' | 'added'
 
 export interface BriefStep {
@@ -141,6 +146,8 @@ export interface BriefCheckin {
 export interface PlannerBriefEvent extends EventBase {
   type: 'planner-brief'
   forDay: Ymd
+  /** The mode this brief was built with. Missing (planner before 0.26) = auto. */
+  prep?: PrepMode
   items: BriefItem[]
   /** New kinds of item the planner is still learning about. */
   unknown: { occKey: string; calId: string; title: string; kitKey: string; start?: string | null }[]

@@ -4,8 +4,13 @@ Nothing in a brief needs the language model: it is rebuilt cheaply from the fami
 answer changes. Kits for new kinds of item are learned separately (see scheduler.py) and simply appear in the next
 rebuild.
 
-Silence means yes: an assumed step goes ahead unless someone answers. Answers (planner-answer events, written by
-the app) are:
+What happens to an assumed step nobody has answered is the family's choice (planner-settings.prep):
+    ask     (default) it's only a suggestion: nothing becomes a task until a parent says yes
+    auto    silence means yes: it goes ahead unless someone unticks it
+    off     no assumed steps at all, and no learning; steps people add themselves still work
+On the wire an unanswered step is "assumed" in both modes, and the brief carries `prep`, so older phones still show it.
+
+Answers (planner-answer events, written by the app) are:
     skip    don't do this step              scope once (this occurrence) or always (every time, for this kind of item)
     keep    yes, this is right              (always: the step is no longer flagged as "new")
     change  do this instead (title, lead)   once or always
@@ -29,6 +34,25 @@ from .state import Family
 STALL_DAYS = 3
 CHECKIN_EVERY_DAYS = 7
 MAX_TO_CHECK = 5
+PREP_MODES = ("ask", "auto", "off")
+
+
+def prep_mode(fam: Family) -> str:
+    """Anything missing or unknown is "ask": the planner never creates tasks on a misread setting."""
+    m = fam.settings.get("prep")
+    return m if m in PREP_MODES else "ask"
+
+
+def wanted(step: dict, mode: str) -> bool:
+    """Should this step become a task?"""
+    if step["state"] == "assumed":
+        return mode == "auto"
+    return step["state"] != "skipped"
+
+
+def is_suggestion(step: dict, mode: str) -> bool:
+    """Waiting for someone to say yes."""
+    return mode == "ask" and step["state"] == "assumed"
 
 
 def task_id_for(occ_key: str, item_id: str) -> str:
@@ -77,6 +101,7 @@ def occurrences(fam: Family, day: str) -> list[dict]:
 
 
 def build_brief(fam: Family, day: str, now: int, tz: ZoneInfo) -> dict:
+    mode = prep_mode(fam)
     always, once = _answers_by_target(fam)
     items, unknown = [], []
     to_check = 0
@@ -85,6 +110,8 @@ def build_brief(fam: Family, day: str, now: int, tz: ZoneInfo) -> dict:
         key, kit, source = match_kit(ev, fam.kits)
         if source == "none":
             continue
+        if mode == "off":
+            kit = []
         start = None if ev.get("allDay") else ev.get("start")
         steps: list[dict] = []
         for it in kit:
@@ -111,19 +138,21 @@ def build_brief(fam: Family, day: str, now: int, tz: ZoneInfo) -> dict:
                 elif kind == "keep":
                     state = "kept"
             check = s["source"] == "learned" and not always.get((key, s["id"])) and state == "assumed"
-            if check:
+            if check or (mode == "ask" and state == "assumed"):
                 to_check += 1
             at = due_at(lead, int(s.get("minutes", 10)), day, start, tz)
             out_steps.append({"id": s["id"], "title": title, "who": s.get("who", "anyone"), "minutes": int(s.get("minutes", 10)), "lead": lead,
                               "at": at, "assignee": _who_does(fam, ev, s.get("who", "anyone")), "state": state, "check": check,
-                              "source": s["source"], "taskId": task_id_for(occ, s["id"])})
-        if source == "unknown" and not out_steps:
+                              "source": s["source"], "taskId": task_id_for(occ, s["id"]),
+                              **({"okAt": ans["ts"]} if ans and state not in ("skipped", "assumed") else {})})
+        if source == "unknown" and not out_steps and mode != "off":
             unknown.append({"occKey": occ, "calId": ev["calId"], "title": ev.get("title", ""), "kitKey": key, "start": start})
         items.append({"occKey": occ, "calId": ev["calId"], "title": ev.get("title", ""), "start": start, "end": None if ev.get("allDay") else ev.get("end"),
                       "allDay": bool(ev.get("allDay")), "members": ev.get("members") or [], "everyone": bool(ev.get("everyone")),
                       "kitKey": key, "kitSource": source, "steps": sorted(out_steps, key=lambda s: s["at"])})
     checkins = goal_checkins(fam, now)
-    return {"forDay": day, "items": items, "unknown": unknown, "checkins": checkins, "toCheck": min(to_check, MAX_TO_CHECK) + len(unknown) + len(checkins)}
+    shown = to_check if mode == "ask" else min(to_check, MAX_TO_CHECK)  # when asking, every step needs its answer
+    return {"forDay": day, "prep": mode, "items": items, "unknown": unknown, "checkins": checkins, "toCheck": shown + len(unknown) + len(checkins)}
 
 
 def goal_checkins(fam: Family, now: int) -> list[dict]:
@@ -154,7 +183,7 @@ def goal_checkins(fam: Family, now: int) -> list[dict]:
 def same_brief(a: dict | None, b: dict) -> bool:
     if not a:
         return False
-    keys = ("items", "unknown", "checkins", "toCheck", "ahead")
+    keys = ("items", "unknown", "checkins", "toCheck", "ahead", "prep")
     return all(a.get(k) == b.get(k) for k in keys)
 
 

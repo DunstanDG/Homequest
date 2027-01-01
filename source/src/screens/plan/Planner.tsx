@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useApp, useFamily, useMe, useNow } from '@/app/context'
 import { fmtDuration, friendlyDay, hmOf, ymdOf } from '@/family/dates'
-import { decidePlan, deleteGoal, retryGoal, saveGoal, savePlannerSettings } from '@/family/planner/actions'
+import { decidePlan, deleteGoal, changePlannerSettings, retryGoal, saveGoal } from '@/family/planner/actions'
 import { decisionFor, goalList } from '@/family/planner/fold'
 import type { PlannerGoalEvent, PlannerPlanEvent, PlannerStep } from '@/family/planner/types'
 import type { Member, Ymd } from '@/family/types'
@@ -78,7 +78,7 @@ export function Planner() {
         ))}
       </ul>
 
-      {isParent && <PlannerSettings people={people} today={today} onSave={(s) => act(savePlannerSettings(me.id, s))} />}
+      {isParent && <PlannerSettings people={people} today={today} onSave={(s) => act(changePlannerSettings(me.id, f.planner, s))} />}
     </div>
   )
 }
