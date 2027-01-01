@@ -14,7 +14,7 @@ import { Icon } from '@/ui/icons'
 import { canSplit } from '@/family/home/split'
 import { IDEA_SEEDS, rankIdeas, voters } from '@/family/ideas'
 import { answerStep } from '@/family/planner/actions'
-import { liveStep } from '@/family/planner/fold'
+import { liveStep, stepIsOn } from '@/family/planner/fold'
 import { legsFor } from '@/family/travel/travel'
 import type { TaskEvent, Ymd } from '@/family/types'
 import { Foot } from './MorningLook'
@@ -75,10 +75,11 @@ export function EveningLook() {
   const firstUp = bands.find((b) => b.kind !== 'do')
   const leg = legsFor(f, me.id, tomorrow).find((l) => l.leaveBy)
   const brief = f.planner.briefs[tomorrow]
-  const prep = brief ? brief.items.flatMap((item) => item.steps.map((s) => ({ item, step: liveStep(f.planner, brief, item, s) }))) : []
+  // When the family has chosen "ask first", a parent does the choosing.
+  const prep = brief && (brief.prep !== 'ask' || me.role === 'parent') ? brief.items.flatMap((item) => item.steps.map((s) => ({ item, step: liveStep(f.planner, brief, item, s) }))) : []
   const [flip, setFlip] = useState<Record<string, boolean>>({})
   const prepKey = (p: (typeof prep)[number]) => `${p.item.occKey}|${p.step.id}`
-  const isOn = (p: (typeof prep)[number]) => (p.step.state !== 'skipped') !== !!flip[prepKey(p)]
+  const isOn = (p: (typeof prep)[number]) => stepIsOn(brief!, p.step) !== !!flip[prepKey(p)]
   const saveTomorrow = () => {
     act(prep.filter((p) => flip[prepKey(p)]).flatMap((p) => answerStep(me.id, p.item, { itemId: p.step.id, answer: isOn(p) ? 'keep' : 'skip', scope: 'once' })))
     setFlip({})
@@ -207,7 +208,7 @@ export function EveningLook() {
           )}
           {prep.length > 0 && (
             <div className="hh-stack">
-              <p>I’ve assumed these. Tap off any you don’t need.</p>
+              <p>{brief?.prep === 'ask' ? 'Some ideas for getting ready. Tap any you want added.' : 'I’ve assumed these. Tap off any you don’t need.'}</p>
               {prep.map((p) => (
                 <Pick
                   key={prepKey(p)}

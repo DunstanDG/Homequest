@@ -610,7 +610,7 @@ export async function seedDemo(repo: Repo): Promise<void> {
       ),
       srv(
         {
-          type: 'planner-brief', forDay: addDays(today, 1), builtAt: now - 10 * MIN, toCheck: 1, unknown: [], ahead: [],
+          type: 'planner-brief', prep: 'ask', forDay: addDays(today, 1), builtAt: now - 10 * MIN, toCheck: 1, unknown: [], ahead: [],
           checkins: [{ goalId: 'demo-g1', title: 'Washing done and put away', done: 2, total: 6, question: 'Nothing’s moved for a few days. Still on?' }],
           items: [
             {

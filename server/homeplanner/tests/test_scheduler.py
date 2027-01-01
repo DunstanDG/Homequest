@@ -63,9 +63,15 @@ def answer(log, clock, occ, item, ans, scope="once", kit=None, **extra):
     log.push([make_event(log, "dad", {"type": "planner-answer", "occKey": occ, "kitKey": kit, "itemId": item, "answer": ans, "scope": scope, "by": "dad", **extra}, clock())])
 
 
-def setup(now, brain=None):
+def prep(log, mode, ts):
+    log.push([make_event(log, "dad", {"type": "planner-settings", "prep": mode}, ts)])
+
+
+def setup(now, brain=None, mode="auto"):
     log, clock, push = FakeLog(), Clock(now), FakePush()
     family(log)
+    if mode:
+        prep(log, mode, ms(2026, 12, 1, 8))
     return log, clock, push, Scheduler(log, brain, push, clock)
 
 
@@ -257,3 +263,88 @@ def test_recurrence_matches_the_app():
     assert occurs_on({"freq": "monthly"}, "2026-01-31", "2026-02-28")
     assert not occurs_on({"freq": "daily", "schoolDaysOnly": True}, "2026-12-01", "2026-12-19")  # a Saturday
     assert not occurs_on({"freq": "daily", "until": "2026-12-10"}, "2026-12-01", "2026-12-11")
+
+
+def open_tasks(log):
+    return {k: t for k, t in fold(log.all()).tasks.items() if k.startswith("pb-") and not t.get("deleted")}
+
+
+def test_asks_by_default_and_only_approved_steps_become_tasks():
+    log, clock, push, sched = setup(WED_6PM, mode=None)  # no setting at all
+    cal(log, "swim", "Swimming", "2026-12-17", "17:30")
+    sched.tick()
+    b = brief(log, "2026-12-17")
+    assert b["prep"] == "ask" and b["toCheck"] == 2
+    assert not open_tasks(log) and not push.sent
+    clock.t = ms(2026, 12, 16, 19, 1)
+    sched.tick()
+    assert "2 prep steps suggested" in push.sent[0]["body"]
+    answer(log, clock, "swim|2026-12-17", "pack_swim_bag", "keep")
+    clock.t += 60_000
+    sched.tick()
+    assert [t["title"] for t in open_tasks(log).values()] == ["Pack the swim bag"]
+    clock.t = ms(2026, 12, 17, 17)  # the snack was never approved
+    sched.tick()
+    assert len(open_tasks(log)) == 1
+
+
+def test_late_yes_is_added_now_but_not_once_the_item_has_started():
+    log, clock, push, sched = setup(ms(2026, 12, 17, 9), mode="ask")
+    cal(log, "swim", "Swimming", "2026-12-17", "17:30")
+    sched.tick()
+    answer(log, clock, "swim|2026-12-17", "pack_swim_bag", "keep")  # usual time was 19:30 last night
+    clock.t += 60_000
+    sched.tick()
+    (t,) = open_tasks(log).values()
+    assert t["date"] == "2026-12-17" and t["time"] == "09:01"
+    clock.t = ms(2026, 12, 17, 18)
+    answer(log, clock, "swim|2026-12-17", "pack_a_snack", "keep")
+    clock.t += 1000
+    sched.tick()
+    assert len(open_tasks(log)) == 1
+
+
+def test_switching_modes_takes_back_and_a_later_yes_brings_back():
+    log, clock, push, sched = setup(WED_6PM)
+    cal(log, "swim", "Swimming", "2026-12-17", "17:30")
+    sched.tick()
+    assert len(open_tasks(log)) == 1
+    clock.t += 1000
+    prep(log, "ask", clock.t)
+    sched.tick()
+    assert not open_tasks(log)
+    clock.t += 10_000
+    answer(log, clock, "swim|2026-12-17", "pack_swim_bag", "keep")
+    sched.tick()
+    (tid, t), = open_tasks(log).items()
+    # deleted by hand in the app: stays deleted
+    clock.t += 10_000
+    body = {k: v for k, v in t.items() if k not in ("id", "ts", "day", "learnerId", "v")}
+    log.push([make_event(log, "dad", {**body, "deleted": True}, clock.t)])
+    clock.t += 1000
+    sched.tick()
+    assert tid not in open_tasks(log)
+
+
+def test_off_suggests_and_learns_nothing_but_keeps_your_own_steps():
+    model = Scripted([("Pottery club", {"items": []})])
+    log, clock, push, sched = setup(WED_6PM, Brain([model]), mode="off")
+    cal(log, "swim", "Swimming", "2026-12-17", "17:30")
+    cal(log, "pot", "Pottery club", "2026-12-17", "16:00")
+    answer(log, clock, "swim|2026-12-17", "add_goggles", "add", title="Find the goggles", lead="evening-before")
+    sched.tick()
+    b = brief(log, "2026-12-17")
+    assert set(steps(b, "Swimming")) == {"add_goggles"} and b["toCheck"] == 0 and not b["unknown"]
+    assert not model.asked and [t["title"] for t in open_tasks(log).values()] == ["Find the goggles"]
+
+
+def test_early_suggestions_are_counted_and_late_additions_ask():
+    log, clock, push, sched = setup(ms(2026, 12, 15, 19, 1), mode="ask")
+    cal(log, "party", "Birthday party", "2026-12-18", "14:00")
+    sched.tick()
+    assert [p["tag"] for p in push.sent] == ["planner-brief:2026-12-16"] and "suggested" in push.sent[0]["body"]
+    clock.t = ms(2026, 12, 17, 14)
+    cal(log, "foot", "Football", "2026-12-17", "16:30", ts=clock.t - 1000)
+    sched.tick()
+    soon = [p for p in push.sent if p["tag"].startswith("planner-soon:")]
+    assert len(soon) == 1 and soon[0]["body"].startswith("Suggested, tap to add: ") and not open_tasks(log)

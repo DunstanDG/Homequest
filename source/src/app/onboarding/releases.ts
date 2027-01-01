@@ -43,10 +43,10 @@ export const AREA_LABEL: Record<Area, { label: string; emoji: string }> = {
 }
 
 export const RELEASES: ReleaseNote[] = [
-  // ---------------------------------------------------------------- 31 December 2026 (0.25, Google Calendar)
+  // ---------------------------------------------------------------- 1 January 2027 (0.27, Google Calendar)
   {
-    id: '2026-12-31-google-calendar',
-    date: '2026-12-31',
+    id: '2027-01-01-google-calendar',
+    date: '2027-01-01',
     audience: 'all',
     area: 'calendar',
     emoji: '🗓️',
@@ -54,6 +54,18 @@ export const RELEASES: ReleaseNote[] = [
     short: 'Google Calendar',
     body: 'Open any family event and tap Add to Google Calendar. Google opens with it filled in, ready to save. Events copied in from Google say so, and follow any change made there.',
     to: '/calendar',
+  },
+  // ---------------------------------------------------------------- 1 January 2027 (0.26, prep steps)
+  {
+    id: '2027-01-01-prep-asks-first',
+    date: '2027-01-01',
+    audience: 'parent',
+    area: 'plan',
+    emoji: '✋',
+    title: 'You choose which prep steps get added',
+    short: 'Prep steps',
+    body: 'The planner suggests steps like “Pack the swim bag”. At the bottom of the Brief, choose whether they wait for a parent’s tick, get added automatically, or are turned off.',
+    to: '/plan/brief',
   },
   // ---------------------------------------------------------------- 22 December 2026 (0.23, a new look to try)
   {

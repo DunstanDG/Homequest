@@ -3,7 +3,7 @@ import type { AppEvent } from '@/engine/types'
 import { makeEvent, type EventBody } from '@/engine/make'
 import { uid } from '@/engine/rng'
 import type { MemberId, Ymd } from '../types'
-import type { BriefItem, PlannerAnswerEvent, PlannerGoalEvent, StepLead } from './types'
+import type { BriefItem, PlannerAnswerEvent, PlannerGoalEvent, PlannerState, PrepMode, StepLead } from './types'
 
 const ev = (actor: MemberId, body: EventBody, now: number): AppEvent => makeEvent(actor, body, now)
 
@@ -25,9 +25,15 @@ export const decidePlan = (actor: MemberId, goalId: string, planId: string, acce
   ev(actor, { type: 'planner-accept', goalId, planId, decision: accept ? 'accept' : 'reject', by: actor }, now),
 ]
 
-export const savePlannerSettings = (actor: MemberId, s: { drivers?: MemberId[]; carOut?: Ymd[] }, now = Date.now()): AppEvent[] => [
+export const savePlannerSettings = (actor: MemberId, s: { drivers?: MemberId[]; carOut?: Ymd[]; prep?: PrepMode }, now = Date.now()): AppEvent[] => [
   ev(actor, { type: 'planner-settings', ...s }, now),
 ]
+
+/** Change some planner settings and keep the rest (the latest event replaces the whole lot). */
+export const changePlannerSettings = (actor: MemberId, st: PlannerState, patch: { drivers?: MemberId[]; carOut?: Ymd[]; prep?: PrepMode }, now = Date.now()): AppEvent[] => {
+  const { drivers, carOut, prep } = { ...st.settings, ...patch }
+  return savePlannerSettings(actor, { ...(drivers ? { drivers } : {}), ...(carOut ? { carOut } : {}), ...(prep ? { prep } : {}) }, now)
+}
 
 /** Answer a step in the brief. scope 'always' applies to every item of this kind ("the swim bag is always in the car"). */
 export const answerStep = (

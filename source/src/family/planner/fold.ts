@@ -3,7 +3,7 @@
  * here (like travel/fold.ts): a malformed plan or step is dropped rather than breaking the screen.
  */
 import type { AppEvent } from '@/engine/types'
-import type { BriefItem, BriefStep, PlannerAnswerEvent, PlannerBriefEvent, PlannerEvent, PlannerPlanEvent, PlannerState, PlannerStep, PlanStatus, StepState, StepWho } from './types'
+import type { BriefItem, BriefStep, PlannerAnswerEvent, PlannerBriefEvent, PlannerEvent, PlannerPlanEvent, PlannerState, PlannerStep, PlanStatus, PrepMode, StepState, StepWho } from './types'
 
 const TYPES = new Set<string>(['planner-goal', 'planner-accept', 'planner-settings', 'planner-plan', 'planner-action', 'planner-brief', 'planner-answer'])
 export const isPlannerEvent = (ev: AppEvent): ev is AppEvent & PlannerEvent => TYPES.has(ev.type)
@@ -65,7 +65,7 @@ export function applyPlannerEvent(prev: PlannerState, ev: AppEvent & PlannerEven
       if (!str(ev.goalId) || !str(ev.planId)) return prev
       return { ...prev, decisions: { ...prev.decisions, [ev.goalId]: ev } }
     case 'planner-settings':
-      return { ...prev, settings: ev }
+      return { ...prev, settings: { ...ev, prep: PREPS.has(ev.prep as string) ? ev.prep : undefined } }
     case 'planner-plan': {
       const p = cleanPlan(ev)
       return p ? { ...prev, plans: { ...prev.plans, [p.goalId]: p } } : prev
@@ -104,6 +104,7 @@ export function goalList(st: PlannerState, now: number): { goal: PlannerState['g
 
 const ANSWERS = new Set<string>(['skip', 'keep', 'change', 'add', 'remove', 'stop'])
 const BRIEF_STATES = new Set<string>(['assumed', 'kept', 'skipped', 'changed', 'added'])
+const PREPS = new Set<string>(['ask', 'auto', 'off'])
 const LEAD = /^(evening-before|morning|before|on-the-way|days-before:[1-7])$/
 
 function cleanBriefStep(s: unknown): BriefStep | undefined {
@@ -166,7 +167,7 @@ function cleanBrief(ev: PlannerBriefEvent): PlannerBriefEvent | undefined {
         .filter((a): a is NonNullable<PlannerBriefEvent['ahead']>[number] => !!a && !!a.step)
         .slice(0, 20)
     : []
-  return { ...ev, items, unknown, checkins, ahead, toCheck: num(ev.toCheck, 0, 99) ?? 0, builtAt: num(ev.builtAt, 0, 9e15) ?? ev.ts }
+  return { ...ev, prep: PREPS.has(ev.prep as string) ? ev.prep : undefined, items, unknown, checkins, ahead, toCheck: num(ev.toCheck, 0, 99) ?? 0, builtAt: num(ev.builtAt, 0, 9e15) ?? ev.ts }
 }
 
 /** The latest answer for a step that the brief hasn't caught up with yet, so a tap shows straight away. */
@@ -184,10 +185,19 @@ export function liveStep(st: PlannerState, brief: PlannerBriefEvent, item: Brief
   const a = pendingAnswer(st, brief, item, step.id)
   if (!a) return step
   if (a.answer === 'skip' || a.answer === 'remove') return { ...step, state: 'skipped', check: false }
-  if (a.answer === 'keep') return { ...step, state: step.state === 'skipped' ? 'assumed' : 'kept', check: false }
+  if (a.answer === 'keep') return { ...step, state: 'kept', check: false }
   if (a.answer === 'change') return { ...step, state: 'changed', title: a.title?.trim() || step.title, check: false }
   return step
 }
+
+/** The family's choice for suggested prep. The planner reads a missing one the same way. */
+export const prepMode = (st: PlannerState): PrepMode => st.settings?.prep ?? 'ask'
+
+/** Nobody has said yes or no yet, and it won't be added until they do. */
+export const isSuggestion = (brief: PlannerBriefEvent, step: BriefStep): boolean => brief.prep === 'ask' && step.state === 'assumed'
+
+/** Will this step become a task as things stand? */
+export const stepIsOn = (brief: PlannerBriefEvent, step: BriefStep): boolean => step.state !== 'skipped' && !isSuggestion(brief, step)
 
 /** Steps added since the brief was built (shown greyed until the planner rebuilds). */
 export function pendingAdds(st: PlannerState, brief: PlannerBriefEvent, item: BriefItem): PlannerAnswerEvent[] {
